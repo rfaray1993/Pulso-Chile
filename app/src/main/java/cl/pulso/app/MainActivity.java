@@ -107,6 +107,43 @@ public class MainActivity extends Activity {
  private int interval(String p){switch(p){case "Mensual":return 1;case "Bimensual":return 2;case "Trimestral":return 3;case "Semestral":return 6;case "Anual":return 12;default:return 0;}}
  private void save(){try{String p=val(period);long n=p.equals("Variable")?0:Long.parseLong(amount.getText().toString());if(name.getText().toString().trim().isEmpty()||n<0||(!p.equals("Variable")&&n==0)||(!p.equals("Único")&&endDate.isBefore(startDate))|| (p.equals("Variable")&&variable.length()==0))throw new Exception();if(p.equals("Variable"))for(int i=0;i<variable.length();i++){JSONObject occurrence=variable.getJSONObject(i);LocalDate date=LocalDate.parse(occurrence.getString("date"));if(date.isBefore(startDate)||date.isAfter(endDate)||occurrence.getLong("amount")<=0)throw new Exception();}JSONObject o=new JSONObject();o.put("type",val(type));o.put("name",name.getText().toString().trim());o.put("period",p);o.put("start",startDate);o.put("end",p.equals("Único")?startDate:endDate);o.put("amount",n);o.put("variable",variable);o.put("category",val(category));o.put("subcategory",val(sub));o.put("treatment",val(treatment));o.put("account",val(account));o.put("destination2",destination2.getText().toString().trim());JSONObject previous=editIndex>=0?data.optJSONObject(editIndex):null;if(editIndex>=0)data.put(editIndex,o);else data.put(o);if(!persist()){if(editIndex>=0)data.put(editIndex,previous);else data.remove(data.length()-1);error("No se pudo guardar el movimiento.");return;}home();error("Movimiento guardado");}catch(Exception e){error("Revisa nombre, monto positivo y fechas válidas.");}}
  private List<Projection.Occurrence> occurrences(JSONObject o)throws Exception{String p=o.getString("period");LocalDate s=LocalDate.parse(o.getString("start")),e=LocalDate.parse(o.getString("end"));long n=o.getLong("amount");if(p.equals("Único"))return Collections.singletonList(new Projection.Occurrence(s,n));if(p.equals("Variable")){List<Projection.Occurrence> r=new ArrayList<>();JSONArray a=o.getJSONArray("variable");for(int i=0;i<a.length();i++){JSONObject x=a.getJSONObject(i);r.add(new Projection.Occurrence(LocalDate.parse(x.getString("date")),x.getLong("amount")));}return r;}return Projection.recurring(s,e,interval(p),n);}
- private void showProjection(){page("Tus próximos 36 meses","Desde el mes actual • Cuenta unificada");button("← Volver",this::home);help("Fechas proyectadas","Cada ocurrencia conserva el día original cuando existe. Si no existe, se usa el último día del mes; el mes siguiente vuelve al día original cuando sea posible.");try{List<List<Projection.Occurrence>> schedules=new ArrayList<>();List<Boolean> ins=new ArrayList<>();for(int i=0;i<data.length();i++){JSONObject o=data.getJSONObject(i);schedules.add(occurrences(o));ins.add(o.getString("type").equals("Ingreso"));}long cumulative=0;for(Projection.Monthly m:Projection.monthly(YearMonth.now(),36,schedules,ins)){cumulative=Math.addExact(cumulative,m.balance());TextView t=text(m.month()+"\nIngresos "+money(m.income())+"   |   Egresos "+money(m.expense())+"\nBalance "+money(m.balance())+"   |   Acumulado "+money(cumulative),15,WHITE);t.setPadding(dp(12),dp(12),dp(12),dp(12));t.setBackgroundColor(PANEL);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(6);root.addView(t,lp);}}catch(Exception e){error("No se pudo calcular la proyección: "+e.getMessage());}}
+
+ private void showProjection(){
+  page("Tus próximos 36 meses","Desde el mes actual • Cuenta unificada");
+  button("← Volver",this::home);
+  help("Balance mensual independiente","Ingresos menos egresos del mismo mes, sin arrastrar saldos anteriores.");
+  help("Detalle diario","Pulsa cada mes para ver fechas y subtotales. Si el día original no existe, la recurrencia usa el último día del mes.");
+  try{
+   List<List<Projection.Occurrence>> schedules=new ArrayList<>();
+   List<Boolean> ins=new ArrayList<>();
+   for(int i=0;i<data.length();i++){JSONObject o=data.getJSONObject(i);schedules.add(occurrences(o));ins.add(o.getString("type").equals("Ingreso"));}
+   for(Projection.Monthly m:Projection.monthly(YearMonth.now(),36,schedules,ins)){
+    TreeMap<LocalDate,List<String>> entries=new TreeMap<>();
+    TreeMap<LocalDate,long[]> totals=new TreeMap<>();
+    for(int i=0;i<schedules.size();i++) for(Projection.Occurrence occurrence:schedules.get(i)){
+     if(!YearMonth.from(occurrence.date()).equals(m.month()))continue;
+     JSONObject o=data.getJSONObject(i);boolean income=ins.get(i);
+     entries.computeIfAbsent(occurrence.date(),d->new ArrayList<>()).add(o.optString("name")+"  "+(income?"+":"−")+money(occurrence.amount()));
+     long[] day=totals.computeIfAbsent(occurrence.date(),d->new long[2]);
+     int index=income?0:1;day[index]=Math.addExact(day[index],occurrence.amount());
+    }
+    String month=m.month().format(DateTimeFormatter.ofPattern("MMMM yyyy",new Locale("es","CL")));
+    LinearLayout section=new LinearLayout(this);section.setOrientation(1);section.setBackgroundColor(PANEL);
+    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(8);root.addView(section,lp);
+    Button header=new Button(this);header.setAllCaps(false);header.setTextColor(WHITE);header.setBackgroundTintList(android.content.res.ColorStateList.valueOf(PANEL));
+    LinearLayout detail=new LinearLayout(this);detail.setOrientation(1);detail.setPadding(dp(12),0,dp(12),dp(12));detail.setVisibility(View.GONE);
+    Runnable update=()->{boolean open=detail.getVisibility()==View.VISIBLE;header.setText(month+"  "+(open?"▴":"▾")+"\nIngresos "+money(m.income())+"  |  Egresos "+money(m.expense())+"\nBalance mensual "+money(m.balance())+"  ·  "+(open?"Ocultar detalle":"Ver detalle"));header.setContentDescription(month+", ingresos "+money(m.income())+", egresos "+money(m.expense())+", balance mensual "+money(m.balance())+", "+(open?"contraer":"expandir")+" detalle");};
+    section.addView(header,new LinearLayout.LayoutParams(-1,-2));section.addView(detail);update.run();
+    header.setOnClickListener(v->{detail.setVisibility(detail.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);update.run();});
+    if(entries.isEmpty()){detail.addView(text("Sin movimientos programados",14,MUTED));continue;}
+    for(Map.Entry<LocalDate,List<String>> entry:entries.entrySet()){
+     LocalDate date=entry.getKey();long[] day=totals.get(date);
+     TextView dateView=text(date.format(DateTimeFormatter.ofPattern("EEEE dd/MM/yyyy",new Locale("es","CL"))),14,TEAL);dateView.setPadding(0,dp(8),0,dp(4));detail.addView(dateView);
+     for(String line:entry.getValue()){TextView item=text(line,14,WHITE);item.setPadding(dp(8),dp(3),0,dp(3));detail.addView(item);}
+     TextView subtotal=text("Subtotal diario: ingresos "+money(day[0])+"  |  egresos "+money(day[1])+"\nResultado del día "+money(Math.subtractExact(day[0],day[1])),13,MUTED);subtotal.setPadding(dp(8),dp(4),0,dp(4));detail.addView(subtotal);
+    }
+   }
+  }catch(Exception e){error("No se pudo calcular la proyección: "+e.getMessage());}
+ }
  @Override public void onBackPressed(){home();}
 }
