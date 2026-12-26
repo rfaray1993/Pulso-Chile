@@ -9,6 +9,25 @@ import java.util.TreeMap;
 
 public final class Projection {
     public record Occurrence(LocalDate date, long amount) {}
+    public record AccountLeg(String account,String subaccount,long delta) {}
+    public static List<AccountLeg> accountLegs(String type,long amount,String origin,String originSub,String destination,String destinationSub){
+        if(amount<=0||origin==null||origin.isBlank())throw new IllegalArgumentException("Cuenta o monto inválido");
+        String fromSub=originSub==null?"":originSub,toSub=destinationSub==null?"":destinationSub;
+        switch(type){
+            case "Ingreso":return List.of(new AccountLeg(origin,fromSub,amount));
+            case "Egreso":return List.of(new AccountLeg(origin,fromSub,Math.negateExact(amount)));
+            case "Traslado":
+                if(destination==null||destination.isBlank()||(origin.equals(destination)&&fromSub.equals(toSub)))throw new IllegalArgumentException("Origen y destino deben ser diferentes");
+                return List.of(new AccountLeg(origin,fromSub,Math.negateExact(amount)),new AccountLeg(destination,toSub,amount));
+            default:throw new IllegalArgumentException("Tipo desconocido");
+        }
+    }
+    public static long accountNet(List<AccountLeg> legs,String account,String subaccount){
+        long total=0;
+        for(AccountLeg leg:legs)if(leg.account().equals(account)&&(subaccount==null||leg.subaccount().equals(subaccount)))total=Math.addExact(total,leg.delta());
+        return total;
+    }
+
     public static long consolidatedDelta(String type,long amount){if(amount<0)throw new IllegalArgumentException("Monto negativo");switch(type){case "Ingreso":return amount;case "Egreso":return Math.negateExact(amount);case "Traslado":return 0;default:throw new IllegalArgumentException("Tipo desconocido");}}
     public static long accumulate(long previous,long income,long expense){return Math.addExact(previous,Math.subtractExact(income,expense));}
     public static boolean inUpcomingWindow(LocalDate date,LocalDate today){return !date.isBefore(today)&&!date.isAfter(today.plusDays(30));}
