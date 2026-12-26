@@ -21,10 +21,12 @@ jobs:
           gradle-version: '8.11.1'
       - name: Pruebas y compilación
         run: gradle --no-daemon testDebugUnitTest assembleDebug
+      - name: Nombrar APK de versión
+        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/Pulso-0.1.1-alpha-debug.apk
       - name: Publicar APK de prueba
         uses: actions/upload-artifact@v4
         with:
-          name: PULSO-0.1.0-alpha-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Pulso-0.1.1-alpha-debug
+          path: app/build/outputs/apk/debug/Pulso-0.1.1-alpha-debug.apk
           if-no-files-found: error
           retention-days: 30
