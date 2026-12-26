@@ -4,12 +4,26 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 public final class Projection {
     public record Occurrence(LocalDate date, long amount) {}
     public static long accumulate(long previous,long income,long expense){return Math.addExact(previous,Math.subtractExact(income,expense));}
     public static boolean inUpcomingWindow(LocalDate date,LocalDate today){return !date.isBefore(today)&&!date.isAfter(today.plusDays(30));}
     public static boolean inPastWindow(LocalDate date,LocalDate today){return !date.isBefore(today.minusDays(7))&&date.isBefore(today);}
+    public static Map<LocalDate,Long> activeDayBalances(YearMonth month, Map<LocalDate,long[]> totals) {
+        Map<LocalDate,Long> result=new TreeMap<>();
+        long balance=0;
+        for(Map.Entry<LocalDate,long[]> entry:new TreeMap<>(totals).entrySet()) {
+            if(!YearMonth.from(entry.getKey()).equals(month)) continue;
+            long[] values=entry.getValue();
+            if(values==null||values.length<2) throw new IllegalArgumentException("Totales diarios inválidos");
+            balance=accumulate(balance,values[0],values[1]);
+            result.put(entry.getKey(),balance);
+        }
+        return result;
+    }
     public record Monthly(YearMonth month, long income, long expense) {
         public long balance() { return income-expense; }
     }
