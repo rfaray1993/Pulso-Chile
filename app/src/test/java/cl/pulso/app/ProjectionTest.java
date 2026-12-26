@@ -45,4 +45,21 @@ public class ProjectionTest {
   assertEquals(1000,months.get(0).income());assertEquals(400,months.get(0).expense());assertEquals(600,months.get(0).balance());
  }
  @Test(expected=IllegalArgumentException.class) public void rejectsInvalidPeriod() { Projection.recurring(LocalDate.now(),LocalDate.now(),0,1); }
+
+ @Test public void repeatedMonthlyBalancesNeverCarryOver() {
+  var income=Projection.recurring(LocalDate.of(2027,1,31),LocalDate.of(2027,3,31),1,1000);
+  var expense=Projection.recurring(LocalDate.of(2027,1,30),LocalDate.of(2027,3,30),1,400);
+  var months=Projection.monthly(YearMonth.of(2027,1),4,List.of(income,expense),List.of(true,false));
+  assertEquals(List.of(600L,600L,600L,0L),months.stream().map(Projection.Monthly::balance).collect(java.util.stream.Collectors.toList()));
+ }
+ @Test public void negativeBalanceIsIndependentAndCanRecover() {
+  var months=Projection.monthly(YearMonth.of(2027,1),3,List.of(List.of(new Projection.Occurrence(LocalDate.of(2027,2,1),500)),List.of(new Projection.Occurrence(LocalDate.of(2027,1,31),1000))),List.of(true,false));
+  assertEquals(-1000,months.get(0).balance());assertEquals(500,months.get(1).balance());assertEquals(0,months.get(2).balance());
+ }
+ @Test public void sameDayAndVariableDatesReconcileToMonthlyTotals() {
+  var schedules=List.of(List.of(new Projection.Occurrence(LocalDate.of(2027,2,28),100),new Projection.Occurrence(LocalDate.of(2027,2,28),200),new Projection.Occurrence(LocalDate.of(2027,2,1),300)),List.of(new Projection.Occurrence(LocalDate.of(2027,2,28),50)));
+  var monthly=Projection.monthly(YearMonth.of(2027,2),1,schedules,List.of(true,false)).get(0);
+  assertEquals(600,monthly.income());assertEquals(50,monthly.expense());assertEquals(550,monthly.balance());
+  assertEquals(LocalDate.of(2027,2,28),Projection.recurring(LocalDate.of(2027,1,31),LocalDate.of(2027,3,31),1,100).get(1).date());
+ }
 }
