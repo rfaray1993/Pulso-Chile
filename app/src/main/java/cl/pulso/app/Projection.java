@@ -11,14 +11,14 @@ public final class Projection {
     public record Occurrence(LocalDate date, long amount) {}
     public record AccountLeg(String account,String subaccount,long delta) {}
     public static List<AccountLeg> accountLegs(String type,long amount,String origin,String originSub,String destination,String destinationSub){
-        if(amount<=0||origin==null||origin.isBlank())throw new IllegalArgumentException("Cuenta o monto inválido");
+        if(amount<=0||origin==null||origin.trim().isEmpty())throw new IllegalArgumentException("Cuenta o monto inválido");
         String fromSub=originSub==null?"":originSub,toSub=destinationSub==null?"":destinationSub;
         switch(type){
-            case "Ingreso":return List.of(new AccountLeg(origin,fromSub,amount));
-            case "Egreso":return List.of(new AccountLeg(origin,fromSub,Math.negateExact(amount)));
+            case "Ingreso":return java.util.Collections.singletonList(new AccountLeg(origin,fromSub,amount));
+            case "Egreso":return java.util.Collections.singletonList(new AccountLeg(origin,fromSub,Math.negateExact(amount)));
             case "Traslado":
-                if(destination==null||destination.isBlank()||(origin.equals(destination)&&fromSub.equals(toSub)))throw new IllegalArgumentException("Origen y destino deben ser diferentes");
-                return List.of(new AccountLeg(origin,fromSub,Math.negateExact(amount)),new AccountLeg(destination,toSub,amount));
+                if(destination==null||destination.trim().isEmpty()||(origin.equals(destination)&&fromSub.equals(toSub)))throw new IllegalArgumentException("Origen y destino deben ser diferentes");
+                return java.util.Arrays.asList(new AccountLeg(origin,fromSub,Math.negateExact(amount)),new AccountLeg(destination,toSub,amount));
             default:throw new IllegalArgumentException("Tipo desconocido");
         }
     }
