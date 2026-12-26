@@ -44,6 +44,23 @@ public class ProjectionTest {
   var months=Projection.monthly(YearMonth.of(2027,5),1,List.of(List.of(new Projection.Occurrence(date,1000)),List.of(new Projection.Occurrence(date,400))),List.of(true,false));
   assertEquals(1000,months.get(0).income());assertEquals(400,months.get(0).expense());assertEquals(600,months.get(0).balance());
  }
+ @Test public void dailyBalanceCarriesAcrossEmptyDaysAndMonths() {
+  long balance=0;balance=Projection.accumulate(balance,100,30);assertEquals(70,balance);
+  balance=Projection.accumulate(balance,0,0);assertEquals(70,balance);
+  balance=Projection.accumulate(balance,0,50);assertEquals(20,balance);
+  balance=Projection.accumulate(balance,30,0);assertEquals(50,balance);
+  balance=Projection.accumulate(balance,0,0);assertEquals(50,balance);
+ }
+ @Test public void upcomingWindowIsInclusive() {
+  LocalDate today=LocalDate.of(2026,12,26);
+  assertFalse(Projection.inUpcomingWindow(today.minusDays(8),today));assertTrue(Projection.inUpcomingWindow(today.minusDays(7),today));
+  assertTrue(Projection.inUpcomingWindow(today.plusMonths(1),today));assertFalse(Projection.inUpcomingWindow(today.plusMonths(1).plusDays(1),today));
+ }
+ @Test public void cumulativeBalanceCanBecomeNegativeAndRecover() {
+  long balance=Projection.accumulate(0,0,100);assertEquals(-100,balance);
+  assertEquals(50,Projection.accumulate(balance,150,0));
+ }
+ @Test(expected=ArithmeticException.class) public void cumulativeBalanceRejectsOverflow(){Projection.accumulate(Long.MAX_VALUE,1,0);}
  @Test(expected=IllegalArgumentException.class) public void rejectsInvalidPeriod() { Projection.recurring(LocalDate.now(),LocalDate.now(),0,1); }
 
  @Test public void repeatedMonthlyBalancesNeverCarryOver() {
