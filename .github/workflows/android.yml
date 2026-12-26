@@ -62,8 +62,8 @@ jobs:
           AAPT=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
           test -x "$AAPT"
           BADGING=$("$AAPT" dump badging "$APK")
-          printf '%s\n' "$BADGING" | grep -F "versionCode='8' versionName='0.1.5-alpha'"
-          printf '%s\n' "$BADGING" | grep -E "^application-label(-[^:]*)?:'Pulso 0[.]1[.]5-alpha'$" || {
+          printf '%s\n' "$BADGING" | grep -F "versionCode='9' versionName='0.1.6-alpha'"
+          printf '%s\n' "$BADGING" | grep -E "^application-label(-[^:]*)?:'Pulso 0[.]1[.]6-alpha'$" || {
             printf 'No se encontró la etiqueta esperada.\n'
             printf '%s\n' "$BADGING" | grep -E 'application.*label|launchable-activity' || true
             exit 1
@@ -94,12 +94,12 @@ jobs:
           printf '%s\n' "$CERT_INFO" | grep -q 'Verified using v2 scheme (APK Signature Scheme v2): true'
           echo "Firma maestra PULSO verificada."
       - name: Nombrar APK de versión
-        run: cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/Pulso-0.1.5-alpha.apk
+        run: cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/Pulso-0.1.6-alpha.apk
       - name: Publicar APK firmada de prueba
         uses: actions/upload-artifact@v4
         with:
-          name: Pulso-0.1.5-alpha
-          path: app/build/outputs/apk/release/Pulso-0.1.5-alpha.apk
+          name: Pulso-0.1.6-alpha
+          path: app/build/outputs/apk/release/Pulso-0.1.6-alpha.apk
           if-no-files-found: error
           retention-days: 30
       - name: Eliminar keystore temporal
