@@ -19,9 +19,9 @@ android {
         applicationId 'cl.pulso.app'
         minSdk 26
         targetSdk 35
-        versionCode 6
-        versionName '0.1.4-alpha'
-        manifestPlaceholders = [appLabel: "Pulso 0.1.4-alpha"]
+        versionCode 7
+        versionName '0.1.5-alpha'
+        manifestPlaceholders = [appLabel: "Pulso 0.1.5-alpha"]
     }
     signingConfigs {
         pulso {
