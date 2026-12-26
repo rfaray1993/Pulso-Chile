@@ -97,4 +97,6 @@ public class ProjectionTest {
   totals.put(month.atDay(1),new long[]{100,100});totals.put(month.atDay(29),new long[]{50,20});
   assertEquals(List.of(0L,30L),new ArrayList<>(Projection.activeDayBalances(month,totals).values()));
  }
+    @org.junit.Test public void transferDoesNotChangeConsolidatedBalance(){org.junit.Assert.assertEquals(0L,Projection.consolidatedDelta("Traslado",100000L));org.junit.Assert.assertEquals(100000L,Projection.consolidatedDelta("Ingreso",100000L));org.junit.Assert.assertEquals(-100000L,Projection.consolidatedDelta("Egreso",100000L));}
+    @org.junit.Test public void transferCannotUseNegativeAmount(){try{Projection.consolidatedDelta("Traslado",-1L);org.junit.Assert.fail();}catch(IllegalArgumentException expected){}}
 }
