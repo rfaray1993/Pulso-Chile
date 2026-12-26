@@ -42,7 +42,11 @@ jobs:
           test -x "$AAPT"
           BADGING=$("$AAPT" dump badging app/build/outputs/apk/debug/app-debug.apk)
           printf '%s\n' "$BADGING" | grep -F "versionCode='2' versionName='0.1.1-alpha'"
-          printf '%s\n' "$BADGING" | grep -F "application-label:'Pulso 0.1.1-alpha'"
+          printf '%s\n' "$BADGING" | grep -E "^application-label(-[^:]*)?:'Pulso 0\.1\.1-alpha'$" || {
+            printf 'No se encontró la etiqueta esperada. Etiquetas detectadas:\n'
+            printf '%s\n' "$BADGING" | grep -E 'application.*label|launchable-activity' || true
+            exit 1
+          }
           printf '%s\n' "$BADGING" | grep -F "package: name='cl.pulso.app'"
       - name: Nombrar APK de versión
         run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/Pulso-0.1.1-alpha-debug.apk
