@@ -1,7 +1,48 @@
 plugins { id 'com.android.application' }
 
-android { namespace 'cl.pulso.app'; compileSdk 35
- defaultConfig { applicationId 'cl.pulso.app'; minSdk 26; targetSdk 35; versionCode 3; versionName '0.1.2-alpha'; manifestPlaceholders = [appLabel: "Pulso 0.1.2-alpha"] }
- compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+def signingValues = [
+    storeFile: System.getenv('PULSO_KEYSTORE_PATH'),
+    storePassword: System.getenv('PULSO_STORE_PASSWORD'),
+    keyAlias: System.getenv('PULSO_KEY_ALIAS'),
+    keyPassword: System.getenv('PULSO_KEY_PASSWORD')
+]
+def signingReady = signingValues.values().every { it != null && !it.trim().isEmpty() }
+def releaseRequested = gradle.startParameter.taskNames.any { it.toLowerCase(Locale.ROOT).contains('release') }
+if (releaseRequested && !signingReady) {
+    throw new GradleException('Faltan credenciales de firma PULSO; no se generará una versión release.')
+}
+
+android {
+    namespace 'cl.pulso.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'cl.pulso.app'
+        minSdk 26
+        targetSdk 35
+        versionCode 3
+        versionName '0.1.2-alpha'
+        manifestPlaceholders = [appLabel: "Pulso 0.1.2-alpha"]
+    }
+    signingConfigs {
+        pulso {
+            if (signingReady) {
+                storeFile file(signingValues.storeFile)
+                storePassword signingValues.storePassword
+                keyAlias signingValues.keyAlias
+                keyPassword signingValues.keyPassword
+                storeType 'JKS'
+            }
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.pulso
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
 }
 dependencies { testImplementation 'junit:junit:4.13.2' }
