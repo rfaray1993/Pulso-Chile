@@ -144,6 +144,7 @@ public class MainActivity extends Activity {
  private void save(){try{String p=val(period);long n=p.equals("Variable")?0:Long.parseLong(amount.getText().toString());if(name.getText().toString().trim().isEmpty()||n<0||(!p.equals("Variable")&&n==0)||(!p.equals("Único")&&endDate.isBefore(startDate))|| (p.equals("Variable")&&variable.length()==0))throw new Exception();if(p.equals("Variable"))for(int i=0;i<variable.length();i++){JSONObject occurrence=variable.getJSONObject(i);LocalDate date=LocalDate.parse(occurrence.getString("date"));if(date.isBefore(startDate)||date.isAfter(endDate)||occurrence.getLong("amount")<=0)throw new Exception();}JSONObject o=new JSONObject();o.put("type",val(type));o.put("name",name.getText().toString().trim());o.put("period",p);o.put("start",startDate);o.put("end",p.equals("Único")?startDate:endDate);o.put("amount",n);o.put("variable",variable);o.put("category",val(category));o.put("subcategory",val(sub));o.put("treatment",val(treatment));o.put("account",val(account));o.put("destination2",val(subaccount).equals("Sin subcuenta")?"":val(subaccount));o.put("subaccount",val(subaccount).equals("Sin subcuenta")?"":val(subaccount));JSONObject previous=editIndex>=0?data.optJSONObject(editIndex):null;if(editIndex>=0)data.put(editIndex,o);else data.put(o);if(!persist()){if(editIndex>=0)data.put(editIndex,previous);else data.remove(data.length()-1);error("No se pudo guardar el movimiento.");return;}home();error("Movimiento guardado");}catch(Exception e){error("Revisa nombre, monto positivo y fechas válidas.");}}
  private List<Projection.Occurrence> occurrences(JSONObject o)throws Exception{String p=o.getString("period");LocalDate s=LocalDate.parse(o.getString("start")),e=LocalDate.parse(o.getString("end"));long n=o.getLong("amount");if(p.equals("Único"))return Collections.singletonList(new Projection.Occurrence(s,n));if(p.equals("Variable")){List<Projection.Occurrence> r=new ArrayList<>();JSONArray a=o.getJSONArray("variable");for(int i=0;i<a.length();i++){JSONObject x=a.getJSONObject(i);r.add(new Projection.Occurrence(LocalDate.parse(x.getString("date")),x.getLong("amount")));}return r;}return Projection.recurring(s,e,interval(p),n);}
 
+ private void emptyGroup(LinearLayout parent,LocalDate start,int count,long balance){TextView t=text(displayDate(start)+" · "+count+" "+(count==1?"día":"días")+" sin movimientos\nSaldo acumulado sin cambios: "+money(balance),13,MUTED);t.setPadding(dp(12),dp(10),dp(12),dp(10));t.setBackground(surface(BG,LINE));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(8);parent.addView(t,lp);}
  private void showProjection(){screen="Proyección";
   YearMonth first=YearMonth.now(),last=first.plusMonths(35);DateTimeFormatter periodFormat=DateTimeFormatter.ofPattern("MMMM yyyy",new Locale("es","CL"));page("Tus Próximos 36 Meses",capitalize(first.format(periodFormat))+" - "+capitalize(last.format(periodFormat)));
   try{
@@ -160,7 +161,7 @@ public class MainActivity extends Activity {
      long[] day=totals.computeIfAbsent(occurrence.date(),d->new long[2]);
      int index=income?0:1;day[index]=Math.addExact(day[index],occurrence.amount());
     }
-    String month=capitalize(m.month().format(DateTimeFormatter.ofPattern("MMMM yyyy",new Locale("es","CL"))));
+    final long openingBalance=runningBalance;String month=capitalize(m.month().format(DateTimeFormatter.ofPattern("MMMM yyyy",new Locale("es","CL"))));
     LinearLayout section=new LinearLayout(this);section.setOrientation(1);section.setBackground(surface(PANEL,LINE));
     LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(8);root.addView(section,lp);
     LinearLayout header=new LinearLayout(this);header.setOrientation(1);header.setPadding(dp(16),dp(14),dp(16),dp(14));header.setClickable(true);header.setFocusable(true);
@@ -180,16 +181,11 @@ public class MainActivity extends Activity {
     balanceRow.addView(heading(money(m.balance()),18,m.balance()<0?RED:TEAL));
     Runnable update=()->{boolean open=detail.getVisibility()==View.VISIBLE;chevron.setText(open?"▴":"▾");header.setContentDescription(month+", ingresos "+money(m.income())+", egresos "+money(m.expense())+", balance mensual "+money(m.balance())+", "+(open?"contraer":"expandir")+" detalle");};
     section.addView(header,new LinearLayout.LayoutParams(-1,-2));section.addView(detail);update.run();
-    TextView detailTitle=heading("Detalle diario",14,WHITE);detail.addView(detailTitle);space(detail,6);
+    
     header.setOnClickListener(v->{detail.setVisibility(detail.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);update.run();});
 
-    for(LocalDate date=m.month().atDay(1);!date.isAfter(m.month().atEndOfMonth());date=date.plusDays(1)){
-     long[] day=totals.getOrDefault(date,new long[2]);
-     TextView dateView=heading(date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy",new Locale("es","CL"))),14,TEAL);detail.addView(dateView);
-     for(ProjectedEntry item:entries.getOrDefault(date,Collections.emptyList()))projectedCard(detail,item);
-     runningBalance=Projection.accumulate(runningBalance,day[0],day[1]);
-     TextView subtotal=heading("Ingresos: "+money(day[0])+"\nEgresos: "+money(day[1])+"\nBalance del día: "+money(runningBalance),13,MUTED);subtotal.setPadding(dp(10),dp(8),0,dp(10));detail.addView(subtotal);
-    }
+    for(LocalDate date=m.month().atDay(1);!date.isAfter(m.month().atEndOfMonth());date=date.plusDays(1)){long[] day=totals.getOrDefault(date,new long[2]);runningBalance=Projection.accumulate(runningBalance,day[0],day[1]);}
+    Runnable[] render={null};render[0]=()->{detail.removeAllViews();TextView detailTitle=heading("Detalle diario",14,WHITE);detail.addView(detailTitle);boolean all=expandedEmptyDays.contains(m.month());TextView toggle=heading(all?"Ocultar días sin movimientos":"Mostrar todos los días",14,TEAL);toggle.setPadding(0,dp(12),0,dp(12));toggle.setMinHeight(dp(48));toggle.setOnClickListener(v->{if(all)expandedEmptyDays.remove(m.month());else expandedEmptyDays.add(m.month());render[0].run();});detail.addView(toggle);long dailyBalance=openingBalance;LocalDate emptyStart=null;int emptyCount=0;for(LocalDate date=m.month().atDay(1);!date.isAfter(m.month().atEndOfMonth());date=date.plusDays(1)){long[] day=totals.getOrDefault(date,new long[2]);dailyBalance=Projection.accumulate(dailyBalance,day[0],day[1]);boolean empty=!entries.containsKey(date);if(empty&&!all){if(emptyStart==null)emptyStart=date;emptyCount++;}else{if(emptyCount>0){emptyGroup(detail,emptyStart,emptyCount,dailyBalance);emptyStart=null;emptyCount=0;}TextView dateView=heading(date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy",new Locale("es","CL"))),14,TEAL);dateView.setPadding(0,dp(12),0,dp(4));detail.addView(dateView);for(ProjectedEntry item:entries.getOrDefault(date,Collections.emptyList()))projectedCard(detail,item);TextView subtotal=heading("Ingresos: "+money(day[0])+"\nEgresos: "+money(day[1])+"\nBalance del día: "+money(dailyBalance),13,MUTED);subtotal.setPadding(dp(10),dp(8),0,dp(10));detail.addView(subtotal);}}if(emptyCount>0)emptyGroup(detail,emptyStart,emptyCount,dailyBalance);};render[0].run();
    }
   }catch(Exception e){error("No se pudo calcular la proyección: "+e.getMessage());}
  }
