@@ -34,5 +34,15 @@ public class ProjectionTest {
   var m=Projection.monthly(YearMonth.of(2027,1),2,schedules,List.of(true,false));
   assertEquals(50,m.get(0).balance());assertEquals(50,m.get(1).balance());
  }
+ @Test public void projectionIncludesOnlyRequestedMonths() {
+  var occurrences=List.of(new Projection.Occurrence(LocalDate.of(2026,12,31),99),new Projection.Occurrence(LocalDate.of(2027,1,1),100),new Projection.Occurrence(LocalDate.of(2029,12,31),200),new Projection.Occurrence(LocalDate.of(2030,1,1),999));
+  var months=Projection.monthly(YearMonth.of(2027,1),36,List.of(occurrences),List.of(true));
+  assertEquals(36,months.size());assertEquals(100,months.get(0).income());assertEquals(200,months.get(35).income());assertEquals(YearMonth.of(2029,12),months.get(35).month());
+ }
+ @Test public void sameDayIncomeAndExpenseRemainSeparate() {
+  var date=LocalDate.of(2027,5,15);
+  var months=Projection.monthly(YearMonth.of(2027,5),1,List.of(List.of(new Projection.Occurrence(date,1000)),List.of(new Projection.Occurrence(date,400))),List.of(true,false));
+  assertEquals(1000,months.get(0).income());assertEquals(400,months.get(0).expense());assertEquals(600,months.get(0).balance());
+ }
  @Test(expected=IllegalArgumentException.class) public void rejectsInvalidPeriod() { Projection.recurring(LocalDate.now(),LocalDate.now(),0,1); }
 }
