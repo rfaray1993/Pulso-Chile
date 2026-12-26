@@ -99,4 +99,27 @@ public class ProjectionTest {
  }
     @org.junit.Test public void transferDoesNotChangeConsolidatedBalance(){org.junit.Assert.assertEquals(0L,Projection.consolidatedDelta("Traslado",100000L));org.junit.Assert.assertEquals(100000L,Projection.consolidatedDelta("Ingreso",100000L));org.junit.Assert.assertEquals(-100000L,Projection.consolidatedDelta("Egreso",100000L));}
     @org.junit.Test public void transferCannotUseNegativeAmount(){try{Projection.consolidatedDelta("Traslado",-1L);org.junit.Assert.fail();}catch(IllegalArgumentException expected){}}
+
+ @org.junit.Test public void transferCreatesEqualOppositeAccountLegs(){
+  java.util.List<Projection.AccountLeg> legs=Projection.accountLegs("Traslado",25000,"Banco","Cuenta vista","Billetera","");
+  org.junit.Assert.assertEquals(2,legs.size());
+  org.junit.Assert.assertEquals(-25000,Projection.accountNet(legs,"Banco",null));
+  org.junit.Assert.assertEquals(-25000,Projection.accountNet(legs,"Banco","Cuenta vista"));
+  org.junit.Assert.assertEquals(25000,Projection.accountNet(legs,"Billetera",null));
+  org.junit.Assert.assertEquals(0,Projection.accountNet(legs,"Banco","Ahorro"));
+  org.junit.Assert.assertEquals(0,legs.get(0).delta()+legs.get(1).delta());
+ }
+ @org.junit.Test public void sameAccountDifferentSubaccountsTransfersCorrectly(){
+  java.util.List<Projection.AccountLeg> legs=Projection.accountLegs("Traslado",100,"Banco","Vista","Banco","Ahorro");
+  org.junit.Assert.assertEquals(0,Projection.accountNet(legs,"Banco",null));
+  org.junit.Assert.assertEquals(-100,Projection.accountNet(legs,"Banco","Vista"));
+  org.junit.Assert.assertEquals(100,Projection.accountNet(legs,"Banco","Ahorro"));
+ }
+ @org.junit.Test public void accountLegsRejectSameOriginAndDestination(){
+  try{Projection.accountLegs("Traslado",100,"Banco","Vista","Banco","Vista");org.junit.Assert.fail("Expected rejection");}catch(IllegalArgumentException expected){}
+ }
+ @org.junit.Test public void incomeAndExpenseAffectOnlySelectedAccount(){
+  org.junit.Assert.assertEquals(100,Projection.accountLegs("Ingreso",100,"Banco","","","").get(0).delta());
+  org.junit.Assert.assertEquals(-100,Projection.accountLegs("Egreso",100,"Banco","","","").get(0).delta());
+ }
 }
