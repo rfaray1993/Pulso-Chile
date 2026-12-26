@@ -12,7 +12,6 @@ jobs:
       PULSO_STORE_PASSWORD: ${{ secrets.PULSO_STORE_PASSWORD }}
       PULSO_KEY_ALIAS: ${{ secrets.PULSO_KEY_ALIAS }}
       PULSO_KEY_PASSWORD: ${{ secrets.PULSO_KEY_PASSWORD }}
-      PULSO_KEYSTORE_PATH: ${{ runner.temp }}/pulso-signing/pulso-release.jks
       PULSO_CERT_SHA256: 9CF37312C2A98BE11757454407BECED2AC4D801390502EE3E5EAF5F58472559F
     steps:
       - uses: actions/checkout@v4
@@ -35,6 +34,8 @@ jobs:
             test -n "${!var}" || { echo "::error::Falta un secreto de firma requerido: $var"; exit 1; }
           done
           umask 077
+          PULSO_KEYSTORE_PATH="$RUNNER_TEMP/pulso-signing/pulso-release.jks"
+          printf 'PULSO_KEYSTORE_PATH=%s\n' "$PULSO_KEYSTORE_PATH" >> "$GITHUB_ENV"
           mkdir -p "$(dirname "$PULSO_KEYSTORE_PATH")"
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$PULSO_KEYSTORE_PATH"
           test -s "$PULSO_KEYSTORE_PATH"
@@ -99,4 +100,9 @@ jobs:
           retention-days: 30
       - name: Eliminar keystore temporal
         if: always()
-        run: rm -f "$PULSO_KEYSTORE_PATH"
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEYSTORE="$RUNNER_TEMP/pulso-signing/pulso-release.jks"
+          rm -f "$KEYSTORE"
+          rmdir "$(dirname "$KEYSTORE")" 2>/dev/null || true
