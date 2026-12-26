@@ -9,6 +9,7 @@ import java.util.TreeMap;
 
 public final class Projection {
     public record Occurrence(LocalDate date, long amount) {}
+    public static long consolidatedDelta(String type,long amount){if(amount<0)throw new IllegalArgumentException("Monto negativo");switch(type){case "Ingreso":return amount;case "Egreso":return Math.negateExact(amount);case "Traslado":return 0;default:throw new IllegalArgumentException("Tipo desconocido");}}
     public static long accumulate(long previous,long income,long expense){return Math.addExact(previous,Math.subtractExact(income,expense));}
     public static boolean inUpcomingWindow(LocalDate date,LocalDate today){return !date.isBefore(today)&&!date.isAfter(today.plusDays(30));}
     public static boolean inPastWindow(LocalDate date,LocalDate today){return !date.isBefore(today.minusDays(7))&&date.isBefore(today);}
