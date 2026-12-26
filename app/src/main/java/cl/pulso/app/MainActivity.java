@@ -23,8 +23,8 @@ import java.util.*;
 
 public class MainActivity extends Activity {
  private int BG=0xFF101B26, PANEL=0xFF1C2B38, TEAL=0xFF28D7BC, WHITE=0xFFF4F8FA, MUTED=0xFFA8BAC6, LINE=0xFF314653, RED=0xFFFFA3A8;
- private String screen="Inicio";
- private void palette(){String mode=getPreferences(MODE_PRIVATE).getString("appearance","system");boolean dark=mode.equals("dark")||(mode.equals("system")&&(getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES);BG=dark?0xFF101B26:0xFFF3F6F8;PANEL=dark?0xFF1C2B38:0xFFFFFFFF;TEAL=dark?0xFF28D7BC:0xFF087D70;WHITE=dark?0xFFF4F8FA:0xFF182632;MUTED=dark?0xFFA8BAC6:0xFF596D79;LINE=dark?0xFF314653:0xFFDCE5E9;RED=dark?0xFFFFA3A8:0xFFC23C49;getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);getWindow().getDecorView().setSystemUiVisibility(dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);}
+ private String screen="Inicio"; private boolean lastDark;
+ private void palette(){String mode=getPreferences(MODE_PRIVATE).getString("appearance","system");boolean dark=mode.equals("dark")||(mode.equals("system")&&(getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES);lastDark=dark;setTheme(dark?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar);BG=dark?0xFF101B26:0xFFF3F6F8;PANEL=dark?0xFF1C2B38:0xFFFFFFFF;TEAL=dark?0xFF28D7BC:0xFF087D70;WHITE=dark?0xFFF4F8FA:0xFF182632;MUTED=dark?0xFFA8BAC6:0xFF596D79;LINE=dark?0xFF314653:0xFFDCE5E9;RED=dark?0xFFFFA3A8:0xFFC23C49;getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);getWindow().getDecorView().setSystemUiVisibility(dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);}
  private final String[] periods={"Único","Mensual","Bimensual","Trimestral","Semestral","Anual","Variable"};
  private final String[] treatments={"Ingreso","Gasto","Ahorro pasivo","Ahorro activo","Provisión","Emergencia","Inversión","Pago de obligación"};
  private final String[] accounts={"Cuenta Scotiabank","Cuenta Banco de Chile","Cuenta Banco Estado","Cuenta MP","Ahorro MP","Descuento Planilla","Otra cuenta"};
@@ -87,7 +87,7 @@ public class MainActivity extends Activity {
  }
  @Override public void onConfigurationChanged(Configuration configuration){
   super.onConfigurationChanged(configuration);
-  if(scroll!=null){if(getPreferences(MODE_PRIVATE).getString("appearance","system").equals("system")){recreate();return;}scroll.requestLayout();View focus=getCurrentFocus();if(focus instanceof EditText)ensureVisible(focus);}
+  if(scroll!=null){if(getPreferences(MODE_PRIVATE).getString("appearance","system").equals("system")){boolean dark=(configuration.uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;if(dark!=lastDark){palette();if(screen.equals("Configuración"))settings();else if(screen.equals("Proyección"))showProjection();else if(screen.equals("Inicio"))home();}}scroll.requestLayout();View focus=getCurrentFocus();if(focus instanceof EditText)ensureVisible(focus);}
  }
  private void info(String title,String message){new android.app.AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton("Entendido",null).show();}
  private void help(String title,String message){Button b=button("ⓘ  "+title,()->info(title,message));b.setTextColor(TEAL);}
@@ -177,5 +177,5 @@ public class MainActivity extends Activity {
    }
   }catch(Exception e){error("No se pudo calcular la proyección: "+e.getMessage());}
  }
- @Override public void onBackPressed(){if(screen.equals("Inicio"))super.onBackPressed();else if(screen.equals("Formulario"))home();else home();}
+ @Override public void onBackPressed(){if(screen.equals("Inicio"))super.onBackPressed();else home();}
 }
