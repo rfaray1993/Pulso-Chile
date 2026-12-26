@@ -1,0 +1,37 @@
+package cl.pulso.app;
+
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.List;
+
+public final class Projection {
+    public record Occurrence(LocalDate date, long amount) {}
+    public record Monthly(YearMonth month, long income, long expense) {
+        public long balance() { return income-expense; }
+    }
+    public static List<Occurrence> recurring(LocalDate start, LocalDate end, int interval, long amount) {
+        if (start == null || end == null || end.isBefore(start) || interval < 1 || amount <= 0) throw new IllegalArgumentException("Fechas o monto inválidos");
+        List<Occurrence> out = new ArrayList<>();
+        YearMonth origin = YearMonth.from(start);
+        for (int i=0; i<2400; i+=interval) {
+            YearMonth month = origin.plusMonths(i);
+            if (month.atDay(1).isAfter(end)) break;
+            LocalDate date = month.atDay(Math.min(start.getDayOfMonth(),month.lengthOfMonth()));
+            if (!date.isAfter(end)) out.add(new Occurrence(date,amount));
+        }
+        return out;
+    }
+    public static List<Monthly> monthly(YearMonth start, int count, List<List<Occurrence>> schedules, List<Boolean> incomes) {
+        if (count < 1 || schedules.size()!=incomes.size()) throw new IllegalArgumentException();
+        List<Monthly> out = new ArrayList<>();
+        for (int i=0;i<count;i++) {
+            YearMonth m=start.plusMonths(i); long in=0, ex=0;
+            for(int j=0;j<schedules.size();j++) for(Occurrence o:schedules.get(j)) if(YearMonth.from(o.date()).equals(m)) {
+                if(incomes.get(j)) in=Math.addExact(in,o.amount()); else ex=Math.addExact(ex,o.amount());
+            }
+            out.add(new Monthly(m,in,ex));
+        }
+        return out;
+    }
+}
