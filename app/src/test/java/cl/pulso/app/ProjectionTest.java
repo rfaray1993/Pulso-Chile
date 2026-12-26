@@ -53,8 +53,8 @@ public class ProjectionTest {
  }
  @Test public void upcomingWindowIsInclusive() {
   LocalDate today=LocalDate.of(2026,12,26);
-  assertFalse(Projection.inUpcomingWindow(today.minusDays(8),today));assertTrue(Projection.inUpcomingWindow(today.minusDays(7),today));
-  assertTrue(Projection.inUpcomingWindow(today.plusMonths(1),today));assertFalse(Projection.inUpcomingWindow(today.plusMonths(1).plusDays(1),today));
+  assertFalse(Projection.inPastWindow(today.minusDays(8),today));assertTrue(Projection.inPastWindow(today.minusDays(7),today));assertTrue(Projection.inPastWindow(today.minusDays(1),today));assertFalse(Projection.inPastWindow(today,today));
+  assertTrue(Projection.inUpcomingWindow(today,today));assertTrue(Projection.inUpcomingWindow(today.plusDays(30),today));assertFalse(Projection.inUpcomingWindow(today.plusDays(31),today));assertFalse(Projection.inUpcomingWindow(today.minusDays(1),today));
  }
  @Test public void cumulativeBalanceCanBecomeNegativeAndRecover() {
   long balance=Projection.accumulate(0,0,100);assertEquals(-100,balance);

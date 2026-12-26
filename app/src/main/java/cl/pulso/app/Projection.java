@@ -8,7 +8,8 @@ import java.util.List;
 public final class Projection {
     public record Occurrence(LocalDate date, long amount) {}
     public static long accumulate(long previous,long income,long expense){return Math.addExact(previous,Math.subtractExact(income,expense));}
-    public static boolean inUpcomingWindow(LocalDate date,LocalDate today){return !date.isBefore(today.minusDays(7))&&!date.isAfter(today.plusMonths(1));}
+    public static boolean inUpcomingWindow(LocalDate date,LocalDate today){return !date.isBefore(today)&&!date.isAfter(today.plusDays(30));}
+    public static boolean inPastWindow(LocalDate date,LocalDate today){return !date.isBefore(today.minusDays(7))&&date.isBefore(today);}
     public record Monthly(YearMonth month, long income, long expense) {
         public long balance() { return income-expense; }
     }
