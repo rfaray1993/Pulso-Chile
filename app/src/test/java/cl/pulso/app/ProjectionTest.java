@@ -79,4 +79,22 @@ public class ProjectionTest {
   assertEquals(600,monthly.income());assertEquals(50,monthly.expense());assertEquals(550,monthly.balance());
   assertEquals(LocalDate.of(2027,2,28),Projection.recurring(LocalDate.of(2027,1,31),LocalDate.of(2027,3,31),1,100).get(1).date());
  }
+ @Test public void activeDayBalancesResetAtMonthBoundaryAndSkipEmptyDays() {
+  var jan=YearMonth.of(2027,1);var feb=jan.plusMonths(1);
+  Map<LocalDate,long[]> totals=new HashMap<>();
+  totals.put(jan.atDay(31),new long[]{1000,0});
+  totals.put(jan.atDay(5),new long[]{500,200});
+  totals.put(jan.atDay(10),new long[]{0,400});
+  totals.put(feb.atDay(1),new long[]{100,300});
+  var january=Projection.activeDayBalances(jan,totals);
+  assertEquals(List.of(jan.atDay(5),jan.atDay(10),jan.atDay(31)),new ArrayList<>(january.keySet()));
+  assertEquals(List.of(300L,-100L,900L),new ArrayList<>(january.values()));
+  assertEquals(List.of(-200L),new ArrayList<>(Projection.activeDayBalances(feb,totals).values()));
+  assertTrue(Projection.activeDayBalances(jan.plusMonths(2),totals).isEmpty());
+ }
+ @Test public void activeDayBalancesCombineSameDayIncomeAndExpenseAndZero() {
+  var month=YearMonth.of(2028,2);Map<LocalDate,long[]> totals=new TreeMap<>();
+  totals.put(month.atDay(1),new long[]{100,100});totals.put(month.atDay(29),new long[]{50,20});
+  assertEquals(List.of(0L,30L),new ArrayList<>(Projection.activeDayBalances(month,totals).values()));
+ }
 }
