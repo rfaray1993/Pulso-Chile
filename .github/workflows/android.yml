@@ -82,7 +82,7 @@ jobs:
           test -x "$APKSIGNER"
           CERT_INFO=$("$APKSIGNER" verify --verbose --print-certs "$APK")
           printf '%s\n' "$CERT_INFO"
-          ACTUAL=$(printf '%s\n' "$CERT_INFO" | sed -nE 's/^(Signer #1|V2 Signer|V3 Signer|V3\.1 Signer) certificate SHA-256 digest: //p' | tr -d ':' | tr '[:lower:]' '[:upper:]' | sort -u)
+          ACTUAL=$(printf '%s\n' "$CERT_INFO" | sed -nE 's/^(Signer #1|V2 Signer|V3 Signer|V3\.1 Signer):? certificate SHA-256 digest: //p' | tr -d ':' | tr '[:lower:]' '[:upper:]' | sort -u)
           if ! printf '%s\n' "$ACTUAL" | grep -Fxq "$PULSO_CERT_SHA256" || test "$(printf '%s\n' "$ACTUAL" | sed '/^$/d' | wc -l)" -ne 1; then
             echo "::error::No se encontró exactamente una huella de certificado esperada."
             exit 1
