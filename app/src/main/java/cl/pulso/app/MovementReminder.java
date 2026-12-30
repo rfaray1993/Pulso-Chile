@@ -10,6 +10,12 @@ import java.util.*;
 
 public final class MovementReminder extends BroadcastReceiver {
  private static final String CHANNEL="pulso_movements";
+ private static final String PREFS="MainActivity", ENABLED="movement_reminders_enabled";
+ public static boolean enabled(Context context){return context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getBoolean(ENABLED,true);}
+ public static boolean setEnabled(Context context,boolean value){boolean saved=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putBoolean(ENABLED,value).commit();if(saved)schedule(context);return saved;}
+ public static final class SystemEvents extends BroadcastReceiver {
+  @Override public void onReceive(Context context,Intent intent){if(intent==null)return;String action=intent.getAction();if(Intent.ACTION_BOOT_COMPLETED.equals(action)||Intent.ACTION_TIME_CHANGED.equals(action)||Intent.ACTION_TIMEZONE_CHANGED.equals(action))schedule(context);}
+ }
  public static void schedule(Context context){
   AlarmManager alarms=(AlarmManager)context.getSystemService(Context.ALARM_SERVICE);
   if(alarms==null)return;
@@ -20,12 +26,12 @@ public final class MovementReminder extends BroadcastReceiver {
    if(!next.toInstant().isAfter(Instant.now()))next=date.plusDays(1).atTime(hours[slot],0).atZone(ZoneId.systemDefault());
    Intent intent=new Intent(context,MovementReminder.class).putExtra("slot",slot);
    PendingIntent pending=PendingIntent.getBroadcast(context,slot,intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-   alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,next.toInstant().toEpochMilli(),pending);
+   if(enabled(context))alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,next.toInstant().toEpochMilli(),pending);else{alarms.cancel(pending);pending.cancel();NotificationManager manager=(NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE);if(manager!=null)manager.cancel(slot);}
   }
  }
  @Override public void onReceive(Context context,Intent intent){
+  if(!enabled(context))return;
   schedule(context);
-  if(intent!=null&&Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction()))return;
   int slot=intent==null?-1:intent.getIntExtra("slot",-1);
   if(slot<0||slot>2)return;
   if(Build.VERSION.SDK_INT>=33&&context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return;
@@ -41,13 +47,13 @@ public final class MovementReminder extends BroadcastReceiver {
      if(due(movement,due))count++;
     }catch(Exception invalidMovement){/* One invalid record must not suppress other reminders. */}
    }
-   if(count==0)return;
+   if(count==0){NotificationManager empty=(NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE);if(empty!=null)empty.cancel(slot);return;}
    NotificationManager manager=(NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE);
    if(manager==null)return;
    manager.createNotificationChannel(new NotificationChannel(CHANNEL,"Recordatorios de movimientos",NotificationManager.IMPORTANCE_DEFAULT));
    Intent open=new Intent(context,MainActivity.class).setAction("cl.pulso.app.REVIEW_MOVEMENTS").putExtra("reviewDate",due.toString()).setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
    PendingIntent launch=PendingIntent.getActivity(context,slot,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-   Notification notification=new Notification.Builder(context,CHANNEL).setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("PULSO · Movimientos pendientes").setContentText(count+" movimiento"+(count==1?"":"s")+" para "+(slot==0?"mañana. Revisa o reprograma.":"hoy. Revisa y confirma su ejecución.")).setContentIntent(launch).setAutoCancel(true).build();
+   Notification notification=new Notification.Builder(context,CHANNEL).setSmallIcon(cl.pulso.app.R.drawable.ic_pulso_notification).setContentTitle("PULSO · Movimientos pendientes").setContentText(count+" movimiento"+(count==1?"":"s")+" para "+(slot==0?"mañana. Revisa o reprograma.":"hoy. Revisa y confirma su ejecución.")).setContentIntent(launch).setAutoCancel(true).build();
    manager.notify(slot,notification);
   }catch(Exception ignored){/* Keep future reminders scheduled even when local data cannot be read. */}
  }
