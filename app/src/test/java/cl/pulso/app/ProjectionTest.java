@@ -147,4 +147,36 @@ public class ProjectionTest {
   Projection.accountLegs("Traslado",100,"A","","","");
  }
 
+
+ @Test public void rescheduleSingleOccurrenceAcrossMonthsPreservesAmountsAndOtherDates(){
+  var base=Projection.recurring(LocalDate.of(2027,1,15),LocalDate.of(2027,3,15),1,500);
+  var moved=Projection.applyDateOverrides(base,Map.of(LocalDate.of(2027,2,15),LocalDate.of(2027,4,2)));
+  assertEquals(List.of(new Projection.Occurrence(LocalDate.of(2027,1,15),500),new Projection.Occurrence(LocalDate.of(2027,3,15),500),new Projection.Occurrence(LocalDate.of(2027,4,2),500)),moved);
+  assertEquals(LocalDate.of(2027,2,15),base.get(1).date());
+  var months=Projection.monthly(YearMonth.of(2027,1),4,List.of(moved),List.of(false));
+  assertEquals(List.of(500L,0L,500L,500L),months.stream().map(Projection.Monthly::expense).collect(java.util.stream.Collectors.toList()));
+ }
+ @Test public void repeatedRescheduleUsesOriginalKeyAndCanRestore(){
+  var original=LocalDate.of(2027,1,31);var base=List.of(new Projection.Occurrence(original,99));
+  assertEquals(LocalDate.of(2027,3,1),Projection.applyDateOverrides(base,Map.of(original,LocalDate.of(2027,3,1))).get(0).date());
+  assertEquals(base,Projection.applyDateOverrides(base,Map.of()));
+ }
+ @Test public void rescheduleVariableAmountsRemainAttachedToOriginalOccurrence(){
+  var a=LocalDate.of(2027,2,1);var b=a.plusDays(1);
+  var result=Projection.applyDateOverrides(List.of(new Projection.Occurrence(a,10),new Projection.Occurrence(b,20)),Map.of(a,b.plusDays(1),b,a.minusDays(1)));
+  assertEquals(List.of(new Projection.Occurrence(a.minusDays(1),20),new Projection.Occurrence(b.plusDays(1),10)),result);
+ }
+ @Test(expected=IllegalArgumentException.class) public void rescheduleRejectsEffectiveDateCollision(){
+  var a=LocalDate.of(2027,1,1);var b=a.plusDays(1);
+  Projection.applyDateOverrides(List.of(new Projection.Occurrence(a,1),new Projection.Occurrence(b,2)),Map.of(a,b));
+ }
+ @Test(expected=IllegalArgumentException.class) public void rescheduleRejectsOrphanOriginal(){
+  var a=LocalDate.of(2027,1,1);
+  Projection.applyDateOverrides(List.of(new Projection.Occurrence(a,1)),Map.of(a.plusDays(1),a.plusDays(2)));
+ }
+ @Test(expected=IllegalArgumentException.class) public void rescheduleRejectsDuplicateOriginalDates(){
+  var a=LocalDate.of(2027,1,1);
+  Projection.applyDateOverrides(List.of(new Projection.Occurrence(a,1),new Projection.Occurrence(a,2)),Map.of());
+ }
+
 }
