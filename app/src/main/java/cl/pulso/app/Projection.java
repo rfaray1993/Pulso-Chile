@@ -9,6 +9,21 @@ import java.util.TreeMap;
 
 public final class Projection {
     public record Occurrence(LocalDate date, long amount) {}
+    /** Applies overrides keyed by the original occurrence date; never mutates inputs. */
+    public static List<Occurrence> applyDateOverrides(List<Occurrence> base,Map<LocalDate,LocalDate> overrides){
+        if(base==null||overrides==null)throw new IllegalArgumentException("Ocurrencias inválidas");
+        java.util.Set<LocalDate> originals=new java.util.HashSet<>(),effective=new java.util.HashSet<>();
+        List<Occurrence> result=new ArrayList<>();
+        for(Occurrence occurrence:base){
+            if(occurrence==null||occurrence.date()==null||occurrence.amount()<=0||!originals.add(occurrence.date()))throw new IllegalArgumentException("Hay dos ocurrencias en la misma fecha o una ocurrencia inválida.");
+            LocalDate date=overrides.getOrDefault(occurrence.date(),occurrence.date());
+            if(date==null||!effective.add(date))throw new IllegalArgumentException("Hay dos ocurrencias en la misma fecha.");
+            result.add(new Occurrence(date,occurrence.amount()));
+        }
+        if(!originals.containsAll(overrides.keySet())||overrides.containsValue(null))throw new IllegalArgumentException("Reprogramación sin ocurrencia original.");
+        result.sort(java.util.Comparator.comparing(Occurrence::date));
+        return result;
+    }
     public record AccountLeg(String account,String subaccount,long delta) {}
     public static List<AccountLeg> accountLegs(String type,long amount,String origin,String originSub,String destination,String destinationSub){
         if(amount<=0||origin==null||origin.trim().isEmpty())throw new IllegalArgumentException("Cuenta o monto inválido");
