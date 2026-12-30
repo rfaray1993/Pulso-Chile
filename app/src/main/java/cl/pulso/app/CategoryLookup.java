@@ -14,7 +14,7 @@ final class CategoryLookup {
             JSONObject item = list.optJSONObject(i);
             if (item == null || !name.equals(item.optString("name"))) continue;
             String itemScope = item.optString("movementType", "");
-            if (scope.equals(itemScope)) {
+            if (CategoryScope.exact(itemScope, scope)) {
                 JSONArray children = item.optJSONArray("children");
                 return children == null ? new JSONArray() : children;
             }
