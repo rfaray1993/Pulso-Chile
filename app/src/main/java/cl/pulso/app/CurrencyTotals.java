@@ -12,6 +12,7 @@ public final class CurrencyTotals {
  public static BigDecimal equivalent(Map<String,Long> balances,Map<String,BigDecimal> rates,String target){
   if(!"CLP".equals(target)&&!"USD".equals(target)&&!"EUR".equals(target))throw new IllegalArgumentException("Unsupported target currency");
   if(balances==null||balances.isEmpty()||rates==null)throw new IllegalArgumentException("Balances or rates unavailable");
+  if(balances.size()==1&&balances.containsKey(target)){Long amount=balances.get(target);if(amount==null)throw new IllegalArgumentException("Missing balance");return BigDecimal.valueOf(amount);}
   BigDecimal total=BigDecimal.ZERO;
   for(Map.Entry<String,Long> entry:balances.entrySet()){
    String currency=entry.getKey();Long balance=entry.getValue();
