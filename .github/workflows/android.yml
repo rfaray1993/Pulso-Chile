@@ -63,7 +63,7 @@ jobs:
           test -x "$AAPT"
           BADGING=$("$AAPT" dump badging "$APK")
           printf '%s\n' "$BADGING" | grep -F "versionCode='10' versionName='0.1.7-alpha'"
-          printf '%s\n' "$BADGING" | grep -E "^application-label(-[^:]*)?:'Pulso 0[.]1[.]6-alpha'$" || {
+          printf '%s\n' "$BADGING" | grep -E "^application-label(-[^:]*)?:'Pulso 0[.]1[.]7-alpha'$" || {
             printf 'No se encontró la etiqueta esperada.\n'
             printf '%s\n' "$BADGING" | grep -E 'application.*label|launchable-activity' || true
             exit 1
