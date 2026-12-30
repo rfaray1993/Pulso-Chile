@@ -30,7 +30,7 @@ public final class MovementReminder extends BroadcastReceiver {
   if(slot<0||slot>2)return;
   if(Build.VERSION.SDK_INT>=33&&context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return;
   try{
-   LocalDate due=LocalDate.now().plusDays(slot==0?1:0);
+   LocalDate due=ReminderPolicy.dueDate(slot,LocalDate.now());
    JSONArray data=new JSONArray(context.getSharedPreferences("MainActivity",Context.MODE_PRIVATE).getString("movements","[]"));
    int count=0;
    for(int i=0;i<data.length();i++){
@@ -68,7 +68,6 @@ public final class MovementReminder extends BroadcastReceiver {
   Map<LocalDate,LocalDate> overrides=new HashMap<>();
   JSONObject changes=movement.optJSONObject("occurrenceDates");
   if(changes!=null){Iterator<String> keys=changes.keys();while(keys.hasNext()){String key=keys.next();overrides.put(LocalDate.parse(key),LocalDate.parse(changes.getString(key)));}}
-  for(Projection.Occurrence occurrence:Projection.applyDateOverrides(base,overrides))if(date.equals(occurrence.date()))return true;
-  return false;
+  return ReminderPolicy.isPending(Projection.applyDateOverrides(base,overrides),date,false);
  }
 }
