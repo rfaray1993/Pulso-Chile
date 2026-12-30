@@ -34,10 +34,12 @@ public final class MovementReminder extends BroadcastReceiver {
    JSONArray data=new JSONArray(context.getSharedPreferences("MainActivity",Context.MODE_PRIVATE).getString("movements","[]"));
    int count=0;
    for(int i=0;i<data.length();i++){
-    JSONObject movement=data.getJSONObject(i);
-    JSONObject confirmed=movement.optJSONObject("confirmedOccurrences");
-    if(confirmed!=null&&confirmed.optBoolean(due.toString(),false))continue;
-    if(due(movement,due))count++;
+    try{
+     JSONObject movement=data.getJSONObject(i);
+     JSONObject confirmed=movement.optJSONObject("confirmedOccurrences");
+     if(confirmed!=null&&confirmed.optBoolean(due.toString(),false))continue;
+     if(due(movement,due))count++;
+    }catch(Exception invalidMovement){/* One invalid record must not suppress other reminders. */}
    }
    if(count==0)return;
    NotificationManager manager=(NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -51,7 +53,7 @@ public final class MovementReminder extends BroadcastReceiver {
  }
  private static boolean due(JSONObject movement,LocalDate date)throws Exception{
   String period=movement.getString("period");
-  LocalDate start=LocalDate.parse(movement.getString("start")),end=LocalDate.parse(movement.getString("end"));
+  LocalDate start=LocalDate.parse(movement.getString("start")),end=LocalDate.parse(movement.optString("end",movement.getString("start")));
   long amount=movement.getLong("amount");
   List<Projection.Occurrence> base=new ArrayList<>();
   if("Único".equals(period))base.add(new Projection.Occurrence(start,amount));
