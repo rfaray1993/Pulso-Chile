@@ -59,18 +59,8 @@ public final class MovementReminder extends BroadcastReceiver {
    JSONArray variable=movement.getJSONArray("variable");
    for(int i=0;i<variable.length();i++){JSONObject entry=variable.getJSONObject(i);base.add(new Projection.Occurrence(LocalDate.parse(entry.getString("date")),entry.getLong("amount")));}
   }else{
-   Projection.Interval interval;
-   switch(period){
-    case "Diario":interval=Projection.Interval.DAILY;break;
-    case "Semanal":interval=Projection.Interval.WEEKLY;break;
-    case "Quincenal":interval=Projection.Interval.BIWEEKLY;break;
-    case "Mensual":interval=Projection.Interval.MONTHLY;break;
-    case "Bimestral":interval=Projection.Interval.BIMONTHLY;break;
-    case "Trimestral":interval=Projection.Interval.QUARTERLY;break;
-    case "Semestral":interval=Projection.Interval.SEMIANNUAL;break;
-    case "Anual":interval=Projection.Interval.YEARLY;break;
-    default:return false;
-   }
+   int interval;
+   switch(period){case "Mensual":interval=1;break;case "Bimensual":interval=2;break;case "Trimestral":interval=3;break;case "Semestral":interval=6;break;case "Anual":interval=12;break;default:return false;}
    base.addAll(Projection.recurring(start,end,interval,amount));
   }
   Map<LocalDate,LocalDate> overrides=new HashMap<>();
