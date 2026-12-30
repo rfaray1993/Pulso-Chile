@@ -51,7 +51,7 @@ public class MainActivity extends Activity {
  {"Ingresos","Remuneraciones","Bonificaciones","Honorarios","Devoluciones","Otros Ingresos","Arriendo de Estacionamiento"}};
  private JSONArray data=new JSONArray(), variable=new JSONArray();
  private ScrollView scroll; private LinearLayout root, variableBox; private Spinner type,period,category,sub,sub2,account,subaccount,transferAccount,transferSubaccount; private EditText name,amount; private final Map<String,TextView> indicatorViews=new LinkedHashMap<>(); private Button start,end; private LocalDate startDate=LocalDate.now(),endDate=startDate; private int editIndex=-1;
- @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(BG);getWindow().getDecorView().setSystemUiVisibility(0);if(android.os.Build.VERSION.SDK_INT>=29){getWindow().setStatusBarContrastEnforced(false);getWindow().setNavigationBarContrastEnforced(false);}getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);getWindow().setNavigationBarColor(BG);palette();try{data=new JSONArray(getPreferences(MODE_PRIVATE).getString("movements","[]"));}catch(Exception e){data=new JSONArray();} home();}
+ @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(BG);getWindow().getDecorView().setSystemUiVisibility(0);if(android.os.Build.VERSION.SDK_INT>=29){getWindow().setStatusBarContrastEnforced(false);getWindow().setNavigationBarContrastEnforced(false);}getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);getWindow().setNavigationBarColor(BG);palette();try{data=new JSONArray(getPreferences(MODE_PRIVATE).getString("movements","[]"));}catch(Exception e){data=new JSONArray();} MovementReminder.schedule(this); home();}
  private int dp(int n){return (int)(getResources().getDisplayMetrics().density*n+.5f);}
  private TextView text(String s,int size,int color){TextView v=new TextView(this);v.setText(s);v.setTextSize(size);v.setTextColor(color);return v;}
  private void page(String title,String subtitle){
@@ -107,7 +107,7 @@ public class MainActivity extends Activity {
  private String[] spinnerValues(Spinner spinner){String[] values=new String[spinner.getCount()];for(int i=0;i<values.length;i++)values[i]=String.valueOf(spinner.getItemAtPosition(i));return values;}
  private void select(Spinner s,String value){if(s==null)return;for(int i=0;i<s.getCount();i++)if(s.getItemAtPosition(i).equals(value)){s.setSelection(i);return;}}
  private String val(Spinner s){Object v=s==null?null:s.getSelectedItem();return v==null?"":v.toString();}
- private boolean persist(){return getPreferences(MODE_PRIVATE).edit().putString("movements",data.toString()).commit();}
+ private boolean persist(){boolean saved=getPreferences(MODE_PRIVATE).edit().putString("movements",data.toString()).commit();if(saved)MovementReminder.schedule(this);return saved;}
  private String money(long n){return java.text.NumberFormat.getCurrencyInstance(new Locale("es","CL")).format(n);}
  private void error(String msg){Toast.makeText(this,msg,Toast.LENGTH_LONG).show();}
  private GradientDrawable surface(int color,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(16));d.setStroke(dp(1),stroke);return d;}
