@@ -7,6 +7,10 @@ import java.util.Map;
 public final class CurrencyTotals {
  private CurrencyTotals(){}
  public static long clp(Map<String,Long> balances,Map<String,BigDecimal> rates){
+  return equivalent(balances,rates,"CLP").setScale(0,RoundingMode.HALF_UP).longValueExact();
+ }
+ public static BigDecimal equivalent(Map<String,Long> balances,Map<String,BigDecimal> rates,String target){
+  if(!"CLP".equals(target)&&!"USD".equals(target)&&!"EUR".equals(target))throw new IllegalArgumentException("Unsupported target currency");
   if(balances==null||balances.isEmpty()||rates==null)throw new IllegalArgumentException("Balances or rates unavailable");
   BigDecimal total=BigDecimal.ZERO;
   for(Map.Entry<String,Long> entry:balances.entrySet()){
@@ -16,6 +20,8 @@ public final class CurrencyTotals {
    if(rate==null||rate.signum()<=0)throw new IllegalArgumentException("Missing exchange rate: "+currency);
    total=total.add(BigDecimal.valueOf(balance).multiply(rate));
   }
-  return total.setScale(0,RoundingMode.HALF_UP).longValueExact();
+  BigDecimal targetRate="CLP".equals(target)?BigDecimal.ONE:rates.get(target);
+  if(targetRate==null||targetRate.signum()<=0)throw new IllegalArgumentException("Missing exchange rate: "+target);
+  return total.divide(targetRate,java.math.MathContext.DECIMAL128);
  }
 }
