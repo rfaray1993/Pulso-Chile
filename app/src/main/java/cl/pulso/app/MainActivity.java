@@ -281,7 +281,8 @@ public class MainActivity extends Activity {
   if(old==null){while(list.length()>originalLength)list.remove(list.length()-1);return;}
   if(original==null)return;
   try{
-   String[] fields={"name","description","favorite","children"};
+   if(!original.has("children"))old.remove("children");
+   String[] fields={"name","description","favorite"};
    for(String field:fields){if(original.has(field))old.put(field,original.get(field));else old.remove(field);}
   }catch(org.json.JSONException e){android.util.Log.e("PULSO","No se pudo revertir la edición",e);}
  }
