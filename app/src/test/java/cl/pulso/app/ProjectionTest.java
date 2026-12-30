@@ -122,4 +122,29 @@ public class ProjectionTest {
   org.junit.Assert.assertEquals(100,Projection.accountLegs("Ingreso",100,"Banco","","","").get(0).delta());
   org.junit.Assert.assertEquals(-100,Projection.accountLegs("Egreso",100,"Banco","","","").get(0).delta());
  }
+
+ @Test public void transferRoundTripPreservesEveryAccount(){
+  List<Projection.AccountLeg> legs=new ArrayList<>();
+  legs.addAll(Projection.accountLegs("Traslado",25000,"A","Vista","B",""));
+  legs.addAll(Projection.accountLegs("Traslado",25000,"B","","A","Vista"));
+  assertEquals(0L,Projection.accountNet(legs,"A",null));
+  assertEquals(0L,Projection.accountNet(legs,"B",null));
+ }
+ @Test public void multipleInternalTransfersPreserveConsolidatedValue(){
+  List<Projection.AccountLeg> legs=new ArrayList<>();
+  legs.addAll(Projection.accountLegs("Traslado",100,"A","","B",""));
+  legs.addAll(Projection.accountLegs("Traslado",75,"B","","C",""));
+  legs.addAll(Projection.accountLegs("Traslado",25,"C","","A",""));
+  assertEquals(0L,Projection.accountNet(legs,"A",null)+Projection.accountNet(legs,"B",null)+Projection.accountNet(legs,"C",null));
+ }
+ @Test(expected=ArithmeticException.class) public void accountNetRejectsOverflow(){
+  Projection.accountNet(List.of(new Projection.AccountLeg("A","",Long.MAX_VALUE),new Projection.AccountLeg("A","",1)),"A",null);
+ }
+ @Test(expected=IllegalArgumentException.class) public void transferRejectsZero(){
+  Projection.accountLegs("Traslado",0,"A","","B","");
+ }
+ @Test(expected=IllegalArgumentException.class) public void transferRejectsMissingDestination(){
+  Projection.accountLegs("Traslado",100,"A","","","");
+ }
+
 }
