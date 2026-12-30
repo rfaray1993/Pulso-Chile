@@ -343,7 +343,7 @@ public class MainActivity extends Activity {
     inBox.addView(heading("↗ Ingresos",13,FLOW_GREEN));inBox.addView(heading(money(m.income()),16,TEAL));
     outBox.addView(heading("↙ Egresos",13,RED));outBox.addView(heading(money(m.expense()),16,RED));
     space(header,4);
-    TextView status=heading(m.balance()<0?"!":"✓",26,m.balance()<0?RED:FLOW_GREEN);status.setGravity(Gravity.CENTER);status.setContentDescription(m.balance()<0?"Déficit mensual":"Superávit o equilibrio mensual");LinearLayout.LayoutParams statusLp=new LinearLayout.LayoutParams(0,dp(44),1);statusLp.gravity=Gravity.CENTER_VERTICAL;header.addView(status,statusLp);
+    TextView status=heading((m.balance()<0?"Déficit · ":m.balance()>0?"Superávit · ":"Equilibrio · ")+money(m.balance()),18,m.balance()<0?RED:FLOW_GREEN);status.setGravity(Gravity.CENTER);status.setContentDescription((m.balance()<0?"Déficit mensual: ":m.balance()>0?"Superávit mensual: ":"Equilibrio mensual: ")+money(m.balance()));LinearLayout.LayoutParams statusLp=new LinearLayout.LayoutParams(0,-2,1);statusLp.gravity=Gravity.CENTER_VERTICAL;header.addView(status,statusLp);
     Runnable update=()->{boolean open=detail.getVisibility()==View.VISIBLE;chevron.setText(open?"▴":"▾");header.setContentDescription(month+", ingresos "+money(m.income())+", egresos "+money(m.expense())+", balance mensual "+money(m.balance())+", "+(open?"contraer":"expandir")+" detalle");};
     section.addView(header,new LinearLayout.LayoutParams(-1,-2));section.addView(detail);update.run();
     
