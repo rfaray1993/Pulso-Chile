@@ -246,7 +246,7 @@ public class MainActivity extends Activity {
   restoreCategoryList(list,snapshot);error("No se pudo guardar el orden. Intenta nuevamente.");
  }
  private void editCategory(JSONArray list,int index,String movementType){
-  JSONObject old=index<0?null:list.optJSONObject(index);
+  String listSnapshot=list.toString();JSONObject old=index<0?null:list.optJSONObject(index);if(index>=0&&old==null){error("La clasificación ya no está disponible.");return;}
   LinearLayout box=new LinearLayout(this);box.setOrientation(1);
   EditText n=new EditText(this);n.setSingleLine(true);n.setHint("Nombre");
   EditText desc=new EditText(this);desc.setHint("Descripción");
@@ -256,10 +256,10 @@ public class MainActivity extends Activity {
   android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setTitle(old==null?"Nueva clasificación":"Editar clasificación").setView(box).setNegativeButton("Cancelar",null).setPositiveButton("Guardar",null).create();
   dialog.setOnShowListener(ignored -> {
    dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-    String name=n.getText().toString().trim();if(name.isEmpty()){n.setError("Ingresa un nombre.");n.requestFocus();return;}
+    if(!listSnapshot.equals(list.toString())){error("La clasificación cambió. Vuelve a abrir el formulario.");return;}String name=n.getText().toString().trim();if(name.isEmpty()){n.setError("Ingresa un nombre.");n.requestFocus();return;}
     String nameKey=categorySearchKey(name);
     for(int i=0;i<list.length();i++){JSONObject sibling=list.optJSONObject(i);if(i!=index&&sibling!=null&&categorySearchKey(sibling.optString("name")).equals(nameKey)){n.setError("Nombre duplicado.");n.requestFocus();return;}}
-    if(old!=null&&!old.optString("name").equals(name)&&usedCategoryTree(old)){error("Clasificación utilizada por movimientos.");return;}
+    if(old!=null&&!old.optString("name").equals(name)&&usedCategoryTree(old)){n.setError("No se puede renombrar una clasificación utilizada por movimientos.");n.requestFocus();return;}
     if(old!=null&&list.optJSONObject(index)!=old){error("La clasificación cambió. Intenta nuevamente.");return;}
     JSONObject original=null;int originalLength=list.length();
     try{
