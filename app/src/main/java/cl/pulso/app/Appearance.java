@@ -16,10 +16,8 @@ final class Appearance {
         SharedPreferences p=context.getSharedPreferences("appearance_settings",Context.MODE_PRIVATE);
         String mode=p.getString("themeMode",SYSTEM);
         String palette=p.getString("colorPalette",PULSO);
-        // Migrate only the legacy explicit mode, retaining automatic as the new default.
+        // First use of the centralized appearance system defaults to system/PULSO.
         if(!p.contains("themeMode")) {
-            String legacy=context.getPreferences(Context.MODE_PRIVATE).getString("appearance",SYSTEM);
-            if(LIGHT.equals(legacy)||DARK.equals(legacy)) mode=legacy;
             p.edit().putString("themeMode",mode).putString("colorPalette",palette).apply();
         }
         themeMode=validMode(mode)?mode:SYSTEM;
