@@ -19,4 +19,5 @@ public class CurrencyTotalsTest {
  @Test(expected=IllegalArgumentException.class) public void zeroRateFailsClosed(){CurrencyTotals.clp(Map.of("USD",10L),Map.of("USD",BigDecimal.ZERO));}
  @Test(expected=IllegalArgumentException.class) public void emptyAccountsFailClosed(){CurrencyTotals.clp(Map.of(),Map.of());}
  @Test(expected=ArithmeticException.class) public void overflowFailsClosed(){CurrencyTotals.clp(Map.of("USD",Long.MAX_VALUE),Map.of("USD",BigDecimal.TEN));}
+ @Test public void singleForeignCurrencyDoesNotNeedConversionRate(){assertEquals(0,CurrencyTotals.equivalent(Map.of("USD",125L),Map.of(),"USD").compareTo(new BigDecimal("125")));assertEquals(0,CurrencyTotals.equivalent(Map.of("EUR",-12L),Map.of(),"EUR").compareTo(new BigDecimal("-12")));}
 }
