@@ -20,7 +20,7 @@ public final class Projection {
             if(date==null||!effective.add(date))throw new IllegalArgumentException("Hay dos ocurrencias en la misma fecha.");
             result.add(new Occurrence(date,occurrence.amount()));
         }
-        if(!originals.containsAll(overrides.keySet())||overrides.containsValue(null))throw new IllegalArgumentException("Reprogramación sin ocurrencia original.");
+        if(!originals.containsAll(overrides.keySet()))throw new IllegalArgumentException("Reprogramación sin ocurrencia original.");
         result.sort(java.util.Comparator.comparing(Occurrence::date));
         return result;
     }
