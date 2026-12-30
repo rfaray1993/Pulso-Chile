@@ -45,9 +45,9 @@ public final class MovementReminder extends BroadcastReceiver {
    NotificationManager manager=(NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE);
    if(manager==null)return;
    manager.createNotificationChannel(new NotificationChannel(CHANNEL,"Recordatorios de movimientos",NotificationManager.IMPORTANCE_DEFAULT));
-   Intent open=new Intent(context,MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
-   PendingIntent launch=PendingIntent.getActivity(context,0,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-   Notification notification=new Notification.Builder(context,CHANNEL).setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("PULSO · Movimientos pendientes").setContentText(count+" movimiento"+(count==1?"":"s")+" para "+(slot==0?"mañana":"hoy")+". Revisa y confirma su ejecución.").setContentIntent(launch).setAutoCancel(true).build();
+   Intent open=new Intent(context,MainActivity.class).setAction("cl.pulso.app.REVIEW_MOVEMENTS").putExtra("reviewDate",due.toString()).setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+   PendingIntent launch=PendingIntent.getActivity(context,slot,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+   Notification notification=new Notification.Builder(context,CHANNEL).setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("PULSO · Movimientos pendientes").setContentText(count+" movimiento"+(count==1?"":"s")+" para "+(slot==0?"mañana. Revisa o reprograma.":"hoy. Revisa y confirma su ejecución.")).setContentIntent(launch).setAutoCancel(true).build();
    manager.notify(slot,notification);
   }catch(Exception ignored){/* Keep future reminders scheduled even when local data cannot be read. */}
  }
