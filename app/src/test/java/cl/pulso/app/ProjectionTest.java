@@ -179,4 +179,5 @@ public class ProjectionTest {
   Projection.applyDateOverrides(List.of(new Projection.Occurrence(a,1),new Projection.Occurrence(a,2)),Map.of());
  }
 
+ @Test public void confirmationRequiresCurrentEffectiveOccurrence(){LocalDate original=LocalDate.of(2026,12,10),target=original.plusDays(5);var base=List.of(new Projection.Occurrence(original,100));var moved=Projection.applyDateOverrides(base,Map.of(original,target));assertFalse(Projection.occurrenceExists(moved,original));assertTrue(Projection.occurrenceExists(moved,target));assertFalse(Projection.occurrenceExists(moved,target.plusDays(1)));assertFalse(Projection.occurrenceExists(moved,null));assertFalse(Projection.occurrenceExists(null,target));var restored=Projection.applyDateOverrides(base,Map.of());assertTrue(Projection.occurrenceExists(restored,original));assertFalse(Projection.occurrenceExists(restored,target));}
 }
