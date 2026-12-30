@@ -24,6 +24,7 @@ public final class Projection {
         result.sort(java.util.Comparator.comparing(Occurrence::date));
         return result;
     }
+    public static boolean occurrenceExists(List<Occurrence> occurrences,LocalDate date){if(occurrences==null||date==null)return false;for(Occurrence occurrence:occurrences)if(occurrence!=null&&date.equals(occurrence.date()))return true;return false;}
     public record AccountLeg(String account,String subaccount,long delta) {}
     public static List<AccountLeg> accountLegs(String type,long amount,String origin,String originSub,String destination,String destinationSub){
         if(amount<=0||origin==null||origin.trim().isEmpty())throw new IllegalArgumentException("Cuenta o monto inválido");
