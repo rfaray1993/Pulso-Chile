@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "movements": [
+    {
+      "name": "Remuneración de prueba",
+      "type": "Ingreso",
+      "period": "Único",
+      "start": "2027-01-05",
+      "end": "2027-01-05",
+      "amount": 1500000,
+      "account": "Banco de prueba",
+      "subaccount": "Remuneración",
+      "category": "Ingresos de prueba",
+      "subcategory": "Trabajo",
+      "subcategory2": "Sueldo"
+    },
+    {
+      "name": "Arriendo de prueba",
+      "type": "Egreso",
+      "period": "Único",
+      "start": "2027-01-10",
+      "end": "2027-01-10",
+      "amount": 400000,
+      "account": "Banco de prueba",
+      "subaccount": "Gastos",
+      "category": "Vivienda de prueba",
+      "subcategory": "Arriendo",
+      "subcategory2": "Mensual"
+    },
+    {
+      "name": "Ahorro de prueba",
+      "type": "Traslado",
+      "period": "Único",
+      "start": "2027-01-15",
+      "end": "2027-01-15",
+      "amount": 200000,
+      "account": "Banco de prueba",
+      "subaccount": "Remuneración",
+      "transferAccount": "Ahorro de prueba",
+      "transferSubaccount": "Reserva"
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Banco de prueba",
+      "currency": "CLP",
+      "subaccounts": [
+        "Remuneración",
+        "Gastos"
+      ]
+    },
+    {
+      "name": "Ahorro de prueba",
+      "currency": "CLP",
+      "subaccounts": [
+        "Reserva"
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "name": "Ingresos de prueba",
+      "children": [
+        {
+          "name": "Trabajo",
+          "children": [
+            {
+              "name": "Sueldo",
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Vivienda de prueba",
+      "children": [
+        {
+          "name": "Arriendo",
+          "children": [
+            {
+              "name": "Mensual",
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
