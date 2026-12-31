@@ -202,7 +202,7 @@ try:
     root=home("10-home-return")
     click_visible("10-settings-tab","Configuración")
     wait("10-settings","Personaliza tu experiencia PULSO")
-    click_visible("10-appearance","Apariencia")
+    click_visible("10-appearance","Apariencia ›")
     wait("10-appearance-page","Modo de visualización")
     for phrase in ("Día","Noche","PULSO","TALDEV"):
         seek("10-appearance-"+phrase,phrase)
