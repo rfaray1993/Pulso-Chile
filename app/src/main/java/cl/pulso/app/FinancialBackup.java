@@ -24,7 +24,7 @@ final class FinancialBackup {
     JSONObject item=array.getJSONObject(i);
     if(key.equals("movements")){
      String name=item.getString("name"),type=item.getString("type"),period=item.getString("period");
-     if(name.trim().isEmpty()||!java.util.Arrays.asList("Ingreso","Gasto","Traslado").contains(type)||!java.util.Arrays.asList("Único","Variable","Mensual","Bimensual","Trimestral","Semestral","Anual").contains(period))throw new JSONException("Movimiento inválido");
+     if(name.trim().isEmpty()||!java.util.Arrays.asList("Ingreso","Egreso","Gasto","Traslado").contains(type)||!java.util.Arrays.asList("Único","Variable","Mensual","Bimensual","Trimestral","Semestral","Anual").contains(period))throw new JSONException("Movimiento inválido");
      java.time.LocalDate start=java.time.LocalDate.parse(item.getString("start")),end=java.time.LocalDate.parse(item.optString("end",item.getString("start")));
      if(end.isBefore(start)||item.getLong("amount")<=0)throw new JSONException("Fechas o monto inválidos");
     }else if(key.equals("accounts")){
