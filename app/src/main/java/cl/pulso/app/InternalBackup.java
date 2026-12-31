@@ -49,7 +49,7 @@ final class InternalBackup {
  }
  List<File> list(){synchronized(LOCK){List<File> result=new ArrayList<>(automaticFiles());if(result.size()>MAX_AUTOMATIC)result=new ArrayList<>(result.subList(0,MAX_AUTOMATIC));File manual=new File(directory,MANUAL);if(manual.isFile())result.add(0,manual);return result;}}
  File write(byte[] plain,boolean manual)throws Exception{synchronized(LOCK){
-  ensureDirectory();byte[] sealed=seal(plain);String name=manual?MANUAL:BackupSlotPolicy.newName(System.currentTimeMillis(),UUID.randomUUID());
+  ensureDirectory();byte[] sealed=seal(plain);String[] existing=directory.list();long timestamp=BackupSlotPolicy.nextTimestamp(System.currentTimeMillis(),existing==null?Collections.emptyList():Arrays.asList(existing));String name=manual?MANUAL:BackupSlotPolicy.newName(timestamp,UUID.randomUUID());
   File target=new File(directory,name);AtomicFile atomic=new AtomicFile(target);FileOutputStream out=null;
   try{out=atomic.startWrite();out.write(sealed);out.flush();out.getFD().sync();atomic.finishWrite(out);out=null;}catch(Exception failure){if(out!=null)atomic.failWrite(out);throw failure;}finally{Arrays.fill(sealed,(byte)0);}
   if(!manual){List<File> autos=automaticFiles();for(int i=MAX_AUTOMATIC;i<autos.size();i++)if(!autos.get(i).delete())throw new IOException("No se pudo aplicar la retención");}
