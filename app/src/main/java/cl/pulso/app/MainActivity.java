@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
  {"Ingresos","Remuneraciones","Bonificaciones","Honorarios","Devoluciones","Otros Ingresos","Arriendo de Estacionamiento"}};
  private JSONArray data=new JSONArray(), variable=new JSONArray();
  private ScrollView scroll; private LinearLayout root, variableBox; private Spinner type,period,category,sub,sub2,account,subaccount,transferAccount,transferSubaccount; private EditText name,amount; private final Map<String,TextView> indicatorViews=new LinkedHashMap<>(); private Button start,end; private LocalDate startDate=LocalDate.now(),endDate=startDate; private int editIndex=-1;
- @Override public void onCreate(Bundle b){super.onCreate(b);if(b!=null){pendingProjectionCsv=b.getString("projection_csv");projectionYear=b.getInt("projection_year",projectionYear);projectionMonths=b.getInt("projection_months",projectionMonths);editingFromProjection=b.getBoolean("projection_edit_origin",false);projectionReturnScroll=b.getInt("projection_return_scroll",0);}getWindow().setStatusBarColor(BG);getWindow().getDecorView().setSystemUiVisibility(0);if(android.os.Build.VERSION.SDK_INT>=29){getWindow().setStatusBarContrastEnforced(false);getWindow().setNavigationBarContrastEnforced(false);}getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);getWindow().setNavigationBarColor(BG);palette();try{data=new JSONArray(getPreferences(MODE_PRIVATE).getString("movements","[]"));}catch(Exception e){data=new JSONArray();} MovementReminder.schedule(this); home();reviewNotificationIntent(getIntent());}
+ @Override public void onCreate(Bundle b){super.onCreate(b);if(b!=null){pendingProjectionCsv=b.getString("projection_csv");projectionYear=b.getInt("projection_year",projectionYear);projectionMonths=b.getInt("projection_months",projectionMonths);editingFromProjection=b.getBoolean("projection_edit_origin",false);projectionReturnScroll=b.getInt("projection_return_scroll",0);}getWindow().setStatusBarColor(BG);getWindow().getDecorView().setSystemUiVisibility(0);if(android.os.Build.VERSION.SDK_INT>=29){getWindow().setStatusBarContrastEnforced(false);getWindow().setNavigationBarContrastEnforced(false);}getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);getWindow().setNavigationBarColor(BG);palette();try{data=new JSONArray(getPreferences(MODE_PRIVATE).getString("movements","[]"));}catch(Exception e){data=new JSONArray();} setupInternalBackups(); MovementReminder.schedule(this); home();reviewNotificationIntent(getIntent());}
  @Override protected void onNewIntent(android.content.Intent intent){super.onNewIntent(intent);setIntent(intent);reviewNotificationIntent(intent);}
  private void reviewNotificationIntent(android.content.Intent intent){if(intent==null||!"cl.pulso.app.REVIEW_MOVEMENTS".equals(intent.getAction()))return;String raw=intent.getStringExtra("reviewDate");intent.setAction(null);intent.removeExtra("reviewDate");try{LocalDate date=LocalDate.parse(raw);LocalDate today=LocalDate.now();if(!ReminderPolicy.canReview(date,today)){error("El recordatorio ya no corresponde a una fecha vigente.");return;}showReminderOccurrences(date);}catch(Exception e){error("No se pudo abrir el recordatorio.");}}
  private int dp(int n){return (int)(getResources().getDisplayMetrics().density*n+.5f);}
@@ -216,8 +216,50 @@ public class MainActivity extends Activity {
  private void addSubaccount(){JSONArray catalog=getAccountCatalog();if(catalog.length()==0){error("Primero crea una cuenta.");return;}String[] names=new String[catalog.length()];for(int i=0;i<catalog.length();i++){JSONObject account=catalog.optJSONObject(i);if(account==null){error("No se pudo abrir el catálogo de cuentas.");return;}names[i]=account.optString("name");}new android.app.AlertDialog.Builder(this).setTitle("Selecciona una cuenta").setItems(names,(dialog,index)->{JSONArray current=getAccountCatalog();JSONObject selected=current.optJSONObject(index);if(selected==null||!names[index].equals(selected.optString("name"))){error("La cuenta cambió. Vuelve a intentarlo.");return;}editSubaccount(index,-1);}).setNegativeButton("Cancelar",null).show();}
  private LinearLayout settingsCard(String title){label(title);LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(dp(16),dp(12),dp(16),dp(12));card.setBackground(surface(PANEL,LINE));root.addView(card);return card;}
  private void settingsLine(LinearLayout card,String label,String value){TextView t=text(label+"\n"+value,15,WHITE);t.setPadding(0,dp(8),0,dp(8));card.addView(t);}
- private void settings(){screen="Configuración";page("Configuración","Personaliza tu experiencia PULSO");LinearLayout appearanceSettings=settingsCard("Apariencia");settingsAction(appearanceSettings,"Apariencia",this::appearancePage);LinearLayout storage=settingsCard("Almacenamiento");settingsLine(storage,"Estado","Almacenamiento local activo");TextView storageInfo=text("ⓘ Los movimientos se guardan en este dispositivo.",14,TEAL);storageInfo.setPadding(0,dp(8),0,dp(8));storage.addView(storageInfo);storageInfo.setOnClickListener(v->info("Almacenamiento local","Los movimientos quedan guardados en este dispositivo. No se sincronizan ni se envían a un servidor. Si borras los datos de la app, se pierden."));settingsAction(storage,"Restablecer datos financieros",this::confirmFinancialReset);LinearLayout security=settingsCard("Seguridad y respaldo");settingsLine(security,"Respaldo","Cifrado con contraseña independiente");settingsLine(security,"Restauración","Requiere autenticación del dispositivo compatible");settingsAction(security,"Crear respaldo cifrado",()->openBackupPicker(true));settingsAction(security,"Restaurar respaldo cifrado",()->openBackupPicker(false));LinearLayout organization=settingsCard("Categorías y Cuentas");settingsAction(organization,"Administrar cuentas",this::manageAccounts);settingsAction(organization,"Categorías de ingresos",()->manageCategories(categories(),"Ingresos",0,"Ingreso"));settingsAction(organization,"Categorías de egresos",()->manageCategories(categories(),"Egresos",0,"Gasto"));indicatorSettings();notificationSettings();LinearLayout currency=settingsCard("Moneda");settingsLine(currency,"Moneda principal",primaryCurrency());settingsAction(currency,"Cambiar moneda principal",this::choosePrimaryCurrency);settingsLine(currency,"Equivalencia secundaria","CLP cuando la moneda principal sea extranjera");LinearLayout technical=settingsCard("Información de PULSO");technical.addView(heading("PULSO",22,TEAL));settingsLine(technical,"El ritmo de tus finanzas.","Aplicación financiera personal");settingsLine(technical,"Desarrollador","Taldev Consulting Group");try{android.content.pm.PackageInfo p=getPackageManager().getPackageInfo(getPackageName(),0);long code=android.os.Build.VERSION.SDK_INT>=28?p.getLongVersionCode():p.versionCode;settingsLine(technical,"Versión",p.versionName);settingsLine(technical,"Compilación",String.valueOf(code));settingsLine(technical,"Identificador",getPackageName());settingsLine(technical,"Estado","Alpha");settingsLine(technical,"Almacenamiento","Local");}catch(Exception e){error("No se pudo leer la información de la app.");}}
+ private void settings(){screen="Configuración";page("Configuración","Personaliza tu experiencia PULSO");LinearLayout appearanceSettings=settingsCard("Apariencia");settingsAction(appearanceSettings,"Apariencia",this::appearancePage);LinearLayout storage=settingsCard("Almacenamiento");settingsLine(storage,"Estado","Almacenamiento local activo");TextView storageInfo=text("ⓘ Los movimientos se guardan en este dispositivo.",14,TEAL);storageInfo.setPadding(0,dp(8),0,dp(8));storage.addView(storageInfo);storageInfo.setOnClickListener(v->info("Almacenamiento local","Los movimientos quedan guardados en este dispositivo. No se sincronizan ni se envían a un servidor. Si borras los datos de la app, se pierden."));settingsAction(storage,"Restablecer datos financieros",this::confirmFinancialReset);settingsAction(storage,"Eliminar solo respaldos locales",this::confirmDeleteInternalBackups);LinearLayout security=settingsCard("Seguridad y respaldo");settingsLine(security,"Respaldos locales","Cifrados en el dispositivo · hasta 3 automáticos y 1 manual");settingsLine(security,"Respaldos externos","Cifrado con contraseña independiente");settingsLine(security,"Restauración","Requiere autenticación del dispositivo compatible");settingsAction(security,"Crear respaldo automático ahora",()->saveInternalBackup(false,true));settingsAction(security,"Crear respaldo manual local",()->saveInternalBackup(true,true));settingsAction(security,"Restaurar respaldo local",this::showInternalBackups);settingsAction(security,"Exportar respaldo cifrado",()->openBackupPicker(true));settingsAction(security,"Importar respaldo cifrado",()->openBackupPicker(false));LinearLayout organization=settingsCard("Categorías y Cuentas");settingsAction(organization,"Administrar cuentas",this::manageAccounts);settingsAction(organization,"Categorías de ingresos",()->manageCategories(categories(),"Ingresos",0,"Ingreso"));settingsAction(organization,"Categorías de egresos",()->manageCategories(categories(),"Egresos",0,"Gasto"));indicatorSettings();notificationSettings();LinearLayout currency=settingsCard("Moneda");settingsLine(currency,"Moneda principal",primaryCurrency());settingsAction(currency,"Cambiar moneda principal",this::choosePrimaryCurrency);settingsLine(currency,"Equivalencia secundaria","CLP cuando la moneda principal sea extranjera");LinearLayout technical=settingsCard("Información de PULSO");technical.addView(heading("PULSO",22,TEAL));settingsLine(technical,"El ritmo de tus finanzas.","Aplicación financiera personal");settingsLine(technical,"Desarrollador","Taldev Consulting Group");try{android.content.pm.PackageInfo p=getPackageManager().getPackageInfo(getPackageName(),0);long code=android.os.Build.VERSION.SDK_INT>=28?p.getLongVersionCode():p.versionCode;settingsLine(technical,"Versión",p.versionName);settingsLine(technical,"Compilación",String.valueOf(code));settingsLine(technical,"Identificador",getPackageName());settingsLine(technical,"Estado","Alpha");settingsLine(technical,"Almacenamiento","Local");}catch(Exception e){error("No se pudo leer la información de la app.");}}
 
+
+
+ private final android.os.Handler internalBackupHandler=new android.os.Handler(android.os.Looper.getMainLooper());
+ private final java.util.concurrent.ExecutorService internalBackupExecutor=java.util.concurrent.Executors.newSingleThreadExecutor();
+ private android.content.SharedPreferences.OnSharedPreferenceChangeListener financialBackupListener;
+ private Runnable pendingInternalBackup;
+ private boolean suppressInternalBackup;
+ private InternalBackup internalBackupStore(){return new InternalBackup(getFilesDir());}
+ private void setupInternalBackups(){
+  financialBackupListener=(prefs,key)->{if(!suppressInternalBackup&&Arrays.asList("movements","account_catalog","categories").contains(key))scheduleInternalBackup();};
+  getPreferences(MODE_PRIVATE).registerOnSharedPreferenceChangeListener(financialBackupListener);
+ }
+ private void scheduleInternalBackup(){
+  if(pendingInternalBackup!=null)internalBackupHandler.removeCallbacks(pendingInternalBackup);
+  pendingInternalBackup=()->{pendingInternalBackup=null;saveInternalBackup(false,false);};
+  internalBackupHandler.postDelayed(pendingInternalBackup,1000);
+ }
+ private void cancelPendingInternalBackup(){if(pendingInternalBackup!=null){internalBackupHandler.removeCallbacks(pendingInternalBackup);pendingInternalBackup=null;}}
+ private void saveInternalBackup(boolean manual,boolean report){
+  final byte[] plain;
+  try{android.content.SharedPreferences prefs=getPreferences(MODE_PRIVATE);plain=FinancialBackup.snapshot(prefs.getString("movements","[]"),prefs.getString("account_catalog",null),prefs.getString("categories",null)).toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);}catch(Exception e){if(report)error("No se pudo preparar el respaldo local.");return;}
+  internalBackupExecutor.execute(()->{try{internalBackupStore().write(plain,manual);if(report)runOnUiThread(()->info("Respaldo local creado",manual?"Se guardó el único respaldo manual. El anterior fue reemplazado.":"Se creó un respaldo automático cifrado. Se conservan hasta tres."));}catch(Exception e){android.util.Log.e("PULSO","No se pudo guardar el respaldo local",e);if(report)runOnUiThread(()->error("No se pudo guardar el respaldo local. Los respaldos anteriores no se presentan como modificados."));}finally{Arrays.fill(plain,(byte)0);}});
+ }
+ private void showInternalBackups(){
+  List<java.io.File> files=internalBackupStore().list();if(files.isEmpty()){info("Respaldos locales","Aún no hay respaldos locales disponibles.");return;}
+  String[] labels=new String[files.size()];java.text.SimpleDateFormat format=new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm:ss",new Locale("es","CL"));
+  for(int i=0;i<files.size();i++){java.io.File file=files.get(i);labels[i]=(InternalBackup.MANUAL.equals(file.getName())?"Manual":"Automático")+" · "+format.format(new java.util.Date(file.lastModified()));}
+  new android.app.AlertDialog.Builder(this).setTitle("Restaurar respaldo local").setItems(labels,(d,index)->restoreInternalBackup(files.get(index))).setNegativeButton("Cancelar",null).show();
+ }
+ private void restoreInternalBackup(java.io.File file){
+  internalBackupExecutor.execute(()->{byte[] plain=null;try{plain=internalBackupStore().read(file);JSONObject restored=FinancialBackup.decode(plain);runOnUiThread(()->confirmBackupRestore(restored));}catch(Exception e){android.util.Log.w("PULSO","No se pudo abrir el respaldo local",e);runOnUiThread(()->error("No se pudo abrir el respaldo local. No se modificaron los datos."));}finally{if(plain!=null)Arrays.fill(plain,(byte)0);}});
+ }
+ private void confirmDeleteInternalBackups(){
+  EditText confirmation=new EditText(this);confirmation.setSingleLine(true);confirmation.setHint("Escribe ELIMINAR");
+  android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setTitle("Eliminar respaldos locales").setMessage("Se eliminarán hasta tres respaldos automáticos y un respaldo manual almacenados dentro de PULSO. No se modificarán tus movimientos, cuentas ni categorías. Los archivos externos no se borrarán.").setView(confirmation).setNegativeButton("Cancelar",null).setPositiveButton("Eliminar",null).create();
+  dialog.setOnShowListener(ignored->dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{if(!"ELIMINAR".equals(confirmation.getText().toString().trim())){confirmation.setError("Escribe ELIMINAR para continuar.");return;}dialog.dismiss();clearInternalBackups(()->info("Respaldos locales eliminados","Los datos financieros actuales y los archivos externos se conservaron."),false);}));
+  dialog.show();
+ }
+ private void clearInternalBackups(Runnable success,boolean financialAlreadyReset){
+  cancelPendingInternalBackup();internalBackupExecutor.execute(()->{try{internalBackupStore().clear();runOnUiThread(success);}catch(Exception e){android.util.Log.e("PULSO","No se pudieron eliminar todos los respaldos",e);runOnUiThread(()->error(financialAlreadyReset?"Los datos financieros se restablecieron, pero no se pudieron eliminar todos los respaldos locales. Revisa antes de continuar.":"No se pudieron eliminar todos los respaldos locales. Revisa antes de reintentar."));}});
+ }
+ @Override protected void onDestroy(){cancelPendingInternalBackup();if(financialBackupListener!=null)getPreferences(MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(financialBackupListener);internalBackupExecutor.shutdown();super.onDestroy();}
 
  private static final int BACKUP_EXPORT_REQUEST=4813,BACKUP_IMPORT_REQUEST=4814;
  private void openBackupPicker(boolean exporting){
@@ -271,11 +313,13 @@ public class MainActivity extends Activity {
   EditText confirmation=new EditText(this);
   confirmation.setSingleLine(true);
   confirmation.setHint("Escribe RESTABLECER");
+  CheckBox deleteBackups=new CheckBox(this);deleteBackups.setText("Eliminar también los respaldos locales de PULSO");
+  LinearLayout resetFields=new LinearLayout(this);resetFields.setOrientation(LinearLayout.VERTICAL);resetFields.addView(confirmation);resetFields.addView(deleteBackups);
   confirmation.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
   android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this)
    .setTitle("Restablecer datos financieros")
-   .setMessage("Se eliminarán de este dispositivo todos los movimientos, confirmaciones, cuentas y subcuentas personalizadas, y se restaurarán las categorías predeterminadas. Esta acción no se puede deshacer desde PULSO. Se conservarán la apariencia, la moneda principal, los indicadores y las preferencias de notificaciones. Los archivos externos no se borrarán. Si necesitas recuperar los datos, cancela y verifica primero que tengas un respaldo válido.")
-   .setView(confirmation).setNegativeButton("Cancelar",null)
+   .setMessage("Se eliminarán de este dispositivo todos los movimientos, confirmaciones, cuentas y subcuentas personalizadas, y se restaurarán las categorías predeterminadas. Esta acción no se puede deshacer desde PULSO. Se conservarán la apariencia, la moneda principal, los indicadores y las preferencias de notificaciones. Los respaldos locales se conservan salvo que marques su eliminación. Los archivos externos no se borrarán. Si necesitas recuperar los datos, cancela y verifica primero que tengas un respaldo válido.")
+   .setView(resetFields).setNegativeButton("Cancelar",null)
    .setPositiveButton("Restablecer",null).create();
   dialog.setOnShowListener(ignored->dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
    if(!"RESTABLECER".equals(confirmation.getText().toString().trim())){
@@ -287,16 +331,20 @@ public class MainActivity extends Activity {
     return;
    }
    dialog.dismiss();
+   boolean deleteLocalBackups=deleteBackups.isChecked();
    try{MovementReminder.schedule(this);}catch(RuntimeException reminderError){android.util.Log.w("Pulso","No se pudo actualizar el calendario de recordatorios tras el restablecimiento",reminderError);}
    try{MovementReminder.clearDisplayedNotifications(this);}catch(RuntimeException notificationError){android.util.Log.w("Pulso","No se pudieron retirar los avisos de movimientos anteriores",notificationError);}
    settings();
-   info("Datos financieros restablecidos","Se eliminaron los datos financieros locales y se restauró la configuración financiera predeterminada. Tus preferencias generales y los archivos externos se conservaron.");
+   if(deleteLocalBackups)clearInternalBackups(()->info("Datos y respaldos locales restablecidos","Se eliminaron los datos financieros y los respaldos locales de PULSO. Tus preferencias generales y los archivos externos se conservaron."),true);
+   else info("Datos financieros restablecidos","Se eliminaron los datos financieros locales y se restauró la configuración financiera predeterminada. Tus preferencias generales, respaldos locales y archivos externos se conservaron.");
   }));
   dialog.show();
  }
  private boolean resetFinancialData(){
   android.content.SharedPreferences prefs=getPreferences(MODE_PRIVATE);
-  boolean saved=prefs.edit().putString("movements","[]").remove("account_catalog").remove("categories").commit();
+  cancelPendingInternalBackup();
+  boolean saved;suppressInternalBackup=true;
+  try{saved=prefs.edit().putString("movements","[]").remove("account_catalog").remove("categories").commit();}finally{suppressInternalBackup=false;}
   if(!saved)return false;
   data=new JSONArray();
   variable=new JSONArray();
