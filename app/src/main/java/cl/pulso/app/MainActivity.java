@@ -235,12 +235,12 @@ public class MainActivity extends Activity {
  }
  private void processFinancialBackup(android.net.Uri uri,boolean exporting,char[] secret){
   final byte[] source;
-  try{source=exporting?FinancialBackup.snapshot(data.toString(),getAccountCatalog().toString(),categories().toString()).toString().getBytes(java.nio.charset.StandardCharsets.UTF_8):null;}catch(Exception e){java.util.Arrays.fill(secret,'\\0');error("No se pudieron preparar los datos. No se exportó un respaldo.");return;}
+  try{source=exporting?FinancialBackup.snapshot(data.toString(),getAccountCatalog().toString(),categories().toString()).toString().getBytes(java.nio.charset.StandardCharsets.UTF_8):null;}catch(Exception e){java.util.Arrays.fill(secret,(char)0);error("No se pudieron preparar los datos. No se exportó un respaldo.");return;}
   Toast.makeText(this,"Procesando respaldo…",Toast.LENGTH_SHORT).show();
   new Thread(()->{try{
    if(exporting){byte[] file=FinancialBackup.encrypt(source,secret,new java.security.SecureRandom());try(java.io.OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new java.io.IOException();out.write(file);out.flush();}runOnUiThread(()->info("Respaldo cifrado creado","El archivo fue guardado. Conserva su contraseña por separado."));
    }else{byte[] file;try(java.io.InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new java.io.IOException();file=FinancialBackup.read(in);}byte[] plain=FinancialBackup.decrypt(file,secret);JSONObject restored=FinancialBackup.decode(plain);java.util.Arrays.fill(plain,(byte)0);runOnUiThread(()->confirmBackupRestore(restored));}
-  }catch(Exception e){runOnUiThread(()->error(exporting?"No se pudo crear el respaldo. Si el archivo quedó incompleto, elimínalo.":"No se pudo abrir el respaldo: contraseña incorrecta, archivo dañado o formato incompatible. No se modificaron tus datos."));}finally{java.util.Arrays.fill(secret,'\\0');if(source!=null)java.util.Arrays.fill(source,(byte)0);}}).start();
+  }catch(Exception e){runOnUiThread(()->error(exporting?"No se pudo crear el respaldo. Si el archivo quedó incompleto, elimínalo.":"No se pudo abrir el respaldo: contraseña incorrecta, archivo dañado o formato incompatible. No se modificaron tus datos."));}finally{java.util.Arrays.fill(secret,(char)0);if(source!=null)java.util.Arrays.fill(source,(byte)0);}}).start();
  }
  private void confirmBackupRestore(JSONObject restored){
   new android.app.AlertDialog.Builder(this).setTitle("Reemplazar datos financieros").setMessage("Se reemplazarán los movimientos, cuentas y categorías actuales. La operación no se puede deshacer desde PULSO. Verifica que tengas un respaldo reciente de tus datos actuales.").setNegativeButton("Cancelar",null).setPositiveButton("Reemplazar", (d,w)->authenticateBackupRestore(restored)).show();
