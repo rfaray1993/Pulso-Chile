@@ -50,7 +50,7 @@ def seek(label, phrase, attempts=8):
         root = snapshot(label)
         target = node(root, phrase)
         if target is not None:
-            bounds = list(map(int, re.findall(r"\\d+", target.get("bounds", ""))))
+            bounds = list(map(int, re.findall(r"\d+", target.get("bounds", ""))))
             if len(bounds) == 4 and bounds[3] > bounds[1]:
                 return root, target
         adb("shell", "input", "swipe", "500", "1500", "500", "500", "450")
