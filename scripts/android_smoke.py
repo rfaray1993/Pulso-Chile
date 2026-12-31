@@ -207,6 +207,8 @@ try:
     for phrase in ("Día","Noche","PULSO","TALDEV"):
         seek("10-appearance-"+phrase,phrase)
     back()
+    home("10-appearance-return-home")
+    click_visible("10-settings-return-tab","Configuración")
     wait("10-settings-return","Personaliza tu experiencia PULSO")
     click_visible("10-accounts","Administrar cuentas")
     wait("10-accounts-page","Cuentas y subcuentas")
