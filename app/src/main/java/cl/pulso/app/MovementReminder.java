@@ -38,7 +38,7 @@ public final class MovementReminder extends BroadcastReceiver {
   if(Build.VERSION.SDK_INT>=33&&context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return;
   try{
    LocalDate due=ReminderPolicy.dueDate(slot,LocalDate.now());
-   JSONArray data=new JSONArray(context.getSharedPreferences("MainActivity",Context.MODE_PRIVATE).getString("movements","[]"));
+   JSONArray data=new JSONArray(FinancialStore.read(context.getSharedPreferences("MainActivity",Context.MODE_PRIVATE),"movements","[]"));
    int count=0;
    for(int i=0;i<data.length();i++){
     try{
