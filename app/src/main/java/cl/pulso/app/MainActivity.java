@@ -115,7 +115,7 @@ public class MainActivity extends Activity {
  private String financialRead(String key,String fallback){return FinancialStore.read(getPreferences(MODE_PRIVATE),key,fallback);}
  private boolean financialWrite(String key,String value){return FinancialStore.commit(getPreferences(MODE_PRIVATE),Collections.singletonMap(key,value));}
  private boolean financialWriteAll(String movements,String accounts,String categories){Map<String,String> changes=new LinkedHashMap<>();changes.put("movements",movements);changes.put("account_catalog",accounts);changes.put("categories",categories);return FinancialStore.commit(getPreferences(MODE_PRIVATE),changes);}
- private void showFinancialStorageFailure(){LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setGravity(Gravity.CENTER);panel.setPadding(dp(28),dp(28),dp(28),dp(28));panel.setBackgroundColor(BG);TextView title=heading("Información financiera protegida",24,WHITE);title.setGravity(Gravity.CENTER);panel.addView(title);TextView message=text("PULSO no pudo abrir o proteger tus datos. No se reemplazaron por información vacía. Cierra la app y verifica un respaldo antes de realizar cambios.",16,MUTED);message.setGravity(Gravity.CENTER);message.setPadding(0,dp(16),0,dp(24));panel.addView(message);Button close=new Button(this);close.setAllCaps(false);close.setText("Cerrar PULSO");close.setTextColor(darkText());close.setBackground(surface(TEAL,TEAL));close.setOnClickListener(v->finish());panel.addView(close,new LinearLayout.LayoutParams(-1,dp(52)));setContentView(panel);}
+ private void showFinancialStorageFailure(){storageUnavailable=true;LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setGravity(Gravity.CENTER);panel.setPadding(dp(28),dp(28),dp(28),dp(28));panel.setBackgroundColor(BG);TextView title=heading("Información financiera protegida",24,WHITE);title.setGravity(Gravity.CENTER);panel.addView(title);TextView message=text("PULSO no pudo abrir o proteger tus datos. No se reemplazaron por información vacía. Cierra la app y verifica un respaldo antes de realizar cambios.",16,MUTED);message.setGravity(Gravity.CENTER);message.setPadding(0,dp(16),0,dp(24));panel.addView(message);Button close=new Button(this);close.setAllCaps(false);close.setText("Cerrar PULSO");close.setTextColor(darkText());close.setBackground(surface(TEAL,TEAL));close.setOnClickListener(v->finish());panel.addView(close,new LinearLayout.LayoutParams(-1,dp(52)));setContentView(panel);}
  private boolean persist(){boolean saved=financialWrite("movements",data.toString());if(saved)MovementReminder.schedule(this);return saved;}
  private String money(long n){return java.text.NumberFormat.getCurrencyInstance(new Locale("es","CL")).format(n);}
  private void error(String msg){Toast.makeText(this,msg,Toast.LENGTH_LONG).show();}
@@ -226,7 +226,7 @@ public class MainActivity extends Activity {
 
 
  private static final int DEVICE_AUTH_REQUEST=4815;
- private boolean locked,authInProgress;
+ private boolean locked,authInProgress,storageUnavailable;
  private String lockStatus="Desbloquea con la biometría o el PIN del dispositivo.";
  private Runnable pendingDeviceAuthSuccess,pendingDeviceAuthFailure,pendingUnlockedAction;
  private android.content.Intent pendingLaunchIntent;
@@ -254,6 +254,7 @@ public class MainActivity extends Activity {
   authenticateDevice("Desbloquear PULSO","Confirma tu identidad para acceder a tus finanzas.",this::unlockApp,()->{lockStatus="No se pudo verificar tu identidad. Intenta nuevamente.";showLockScreen();});
  }
  private void unlockApp(){
+  if(storageUnavailable){showFinancialStorageFailure();return;}
   locked=false;lockStatus="Desbloquea con la biometría o el PIN del dispositivo.";home();
   if(pendingLaunchIntent!=null){android.content.Intent intent=pendingLaunchIntent;pendingLaunchIntent=null;reviewNotificationIntent(intent);}
   if(pendingUnlockedAction!=null){Runnable action=pendingUnlockedAction;pendingUnlockedAction=null;action.run();}
@@ -279,8 +280,8 @@ public class MainActivity extends Activity {
    try{startActivityForResult(intent,DEVICE_AUTH_REQUEST);}catch(RuntimeException e){authInProgress=false;pendingDeviceAuthSuccess=null;pendingDeviceAuthFailure=null;failure.run();}
   }
  }
- @Override protected void onResume(){super.onResume();if(locked){showLockScreen();requestAppUnlock();}}
- @Override protected void onStop(){if(appLockEnabled())locked=true;super.onStop();}
+ @Override protected void onResume(){super.onResume();if(!storageUnavailable&&locked){showLockScreen();requestAppUnlock();}}
+ @Override protected void onStop(){if(!storageUnavailable&&appLockEnabled())locked=true;super.onStop();}
 
  private final android.os.Handler internalBackupHandler=new android.os.Handler(android.os.Looper.getMainLooper());
  private final java.util.concurrent.ExecutorService internalBackupExecutor=java.util.concurrent.Executors.newSingleThreadExecutor();
