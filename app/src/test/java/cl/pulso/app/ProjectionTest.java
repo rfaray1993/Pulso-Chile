@@ -4,6 +4,16 @@ import static org.junit.Assert.*;
 import java.time.*;
 import java.util.*;
 public class ProjectionTest {
+ @Test public void dailyBalancesSortDatesAndResetEachMonth() {
+  LocalDate first=LocalDate.of(2027,1,2), second=LocalDate.of(2027,1,5), next=LocalDate.of(2027,2,1);
+  Map<LocalDate,long[]> totals=new LinkedHashMap<>();
+  totals.put(second,new long[]{0,150});totals.put(next,new long[]{20,0});totals.put(first,new long[]{100,0});
+  Map<LocalDate,Long> january=Projection.activeDayBalances(YearMonth.of(2027,1),totals);
+  assertEquals(List.of(first,second),new ArrayList<>(january.keySet()));
+  assertEquals(Long.valueOf(100),january.get(first));assertEquals(Long.valueOf(-50),january.get(second));
+  assertEquals(Long.valueOf(20),Projection.activeDayBalances(YearMonth.of(2027,2),totals).get(next));
+ }
+
  @Test public void everyTwoMonthsKeepsAnchor() {
   var r=Projection.recurring(LocalDate.of(2027,1,2),LocalDate.of(2027,7,2),2,100);
   assertEquals(4,r.size()); assertEquals(LocalDate.of(2027,3,2),r.get(1).date()); assertEquals(LocalDate.of(2027,7,2),r.get(3).date());
