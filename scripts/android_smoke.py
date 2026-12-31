@@ -45,17 +45,34 @@ def tap(n):
     x1, y1, x2, y2 = map(int, bounds)
     adb("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
 
-def seek(label, phrase, attempts=8):
-    for _ in range(attempts):
+def seek(label, phrase, attempts=20, reverse=False):
+    for i in range(attempts):
         root = snapshot(label)
         target = node(root, phrase)
         if target is not None:
             bounds = list(map(int, re.findall(r"\d+", target.get("bounds", ""))))
-            if len(bounds) == 4 and bounds[3] > bounds[1]:
+            if len(bounds) == 4 and bounds[2] > bounds[0] and bounds[3] > bounds[1]:
                 return root, target
-        adb("shell", "input", "swipe", "500", "1500", "500", "500", "450")
+        scroll = next((n for n in root.iter() if n.get("scrollable") == "true"), None)
+        if scroll is not None:
+            x1,y1,x2,y2 = map(int,re.findall(r"\d+",scroll.get("bounds","")))
+            x=(x1+x2)//2; top=y1+(y2-y1)//5; bottom=y2-(y2-y1)//5
+        else:
+            x,top,bottom=500,400,1500
+        up = (i < attempts//2) != reverse
+        adb("shell","input","swipe",str(x),str(bottom if up else top),str(x),str(top if up else bottom),"350")
         time.sleep(0.4)
     raise AssertionError(f"{label}: control no visible {phrase!r}")
+
+def click_visible(label, phrase):
+    root, target = seek(label, phrase)
+    tap(target)
+    time.sleep(0.7)
+    return root
+
+def back():
+    adb("shell","input","keyevent","KEYCODE_BACK")
+    time.sleep(0.5)
 
 def described(root, phrase):
     return next((n for n in root.iter() if phrase.casefold() in (n.get("content-desc") or "").casefold()), None)
@@ -122,7 +139,8 @@ try:
     tap(button)
     root = home("05-home")
     tap(node(root, "Configuración"))
-    root, doc = seek("05-settings", "Política de privacidad")
+    root = wait("05-settings-page", "Personaliza tu experiencia PULSO")
+    root, doc = seek("05-settings", "Política de privacidad", reverse=True)
     assert node(root, "Tratamiento de información sensible") is not None, "Falta procedimiento en configuración"
     tap(doc)
     wait("05-settings-document", "Responsable: Taldev")
@@ -152,7 +170,61 @@ try:
         tap(cancel)
         root = home(label + "-cancelled")
         assert node(root, "PruebaTemporal") is None, kind + ": cancelación dejó movimiento visible"
-    (OUT / "result.txt").write_text("PASS: clean install, consent gate, both document contents, withdrawal and reacceptance, settings access, restart, same-version reinstall, income/expense/transfer required fields and cancellation\n")
+    # Navegación y módulos de lectura: cada pantalla se abre realmente en el emulador.
+    root=home("09-navigation-home")
+    click_visible("09-projection-tab","Proyección")
+    root=wait("09-projection","Análisis del período")
+    for phrase in ("Evolución financiera acumulada","Comparación de escenarios","Proyección patrimonial","Meses críticos"):
+        seek("09-projection-"+phrase[:12],phrase)
+    click_visible("09-projection-info","Cómo leer la proyección")
+    wait("09-projection-info-open","Balance Mensual")
+    click_visible("09-projection-info-close","Entendido")
+    back()
+    root=home("10-home-return")
+    click_visible("10-settings-tab","Configuración")
+    wait("10-settings","Personaliza tu experiencia PULSO")
+    click_visible("10-appearance","Apariencia")
+    wait("10-appearance-page","Modo de visualización")
+    for phrase in ("Día","Noche","PULSO","TALDEV"):
+        seek("10-appearance-"+phrase,phrase)
+    back()
+    wait("10-settings-return","Personaliza tu experiencia PULSO")
+    click_visible("10-accounts","Administrar cuentas")
+    wait("10-accounts-page","Cuentas y subcuentas")
+    seek("10-account-create","+ Nueva cuenta")
+    click_visible("10-account-existing","Cuenta Scotiabank")
+    wait("10-account-actions","Editar cuenta")
+    for phrase in ("Eliminar cuenta","Nueva subcuenta","Ver detalle de flujos"):
+        seek("10-account-action-"+phrase[:12],phrase)
+    back()
+    wait("10-settings-after-account","Personaliza tu experiencia PULSO")
+    click_visible("10-categories-income","Categorías de ingresos")
+    wait("10-categories-income-page","Nueva clasificación")
+    seek("10-category-search","Buscar")
+    back()
+    wait("10-settings-after-income","Personaliza tu experiencia PULSO")
+    click_visible("10-categories-expense","Categorías de egresos")
+    wait("10-categories-expense-page","Nueva clasificación")
+    back()
+    wait("10-settings-after-expense","Personaliza tu experiencia PULSO")
+    click_visible("10-indicators","Seleccionar indicadores")
+    wait("10-indicators-dialog","Seleccionar todos")
+    click_visible("10-indicators-cancel","Cancelar")
+    wait("10-settings-after-indicators","Personaliza tu experiencia PULSO")
+    seek("10-notifications","Activar recordatorios")
+    seek("10-currency","Cambiar moneda principal")
+    click_visible("10-currency","Cambiar moneda principal")
+    wait("10-currency-dialog","Moneda principal")
+    click_visible("10-currency-cancel","Cancelar")
+    wait("10-settings-after-currency","Personaliza tu experiencia PULSO")
+    click_visible("10-backups","Restaurar respaldo local")
+    root=snapshot("10-backups-dialog")
+    assert node(root,"Respaldos locales") is not None or node(root,"Aún no hay respaldos") is not None
+    click_visible("10-backups-cancel","Cancelar")
+    wait("10-settings-after-backups","Personaliza tu experiencia PULSO")
+    back()
+    home("10-final-home")
+    (OUT / "result.txt").write_text("PASS: clean install, consent, documents, restart, reinstall, movement validation/cancellation, projection and help, appearance, accounts, categories, indicators, notifications, currency, backups\n")
 except Exception as exc:
     (OUT / "result.txt").write_text("FAIL: " + str(exc) + "\n")
     try:
