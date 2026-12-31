@@ -239,6 +239,7 @@ public class MainActivity extends Activity {
    }
    dialog.dismiss();
    try{MovementReminder.schedule(this);}catch(RuntimeException reminderError){android.util.Log.w("Pulso","No se pudo actualizar el calendario de recordatorios tras el restablecimiento",reminderError);}
+   try{MovementReminder.clearDisplayedNotifications(this);}catch(RuntimeException notificationError){android.util.Log.w("Pulso","No se pudieron retirar los avisos de movimientos anteriores",notificationError);}
    settings();
    info("Datos financieros restablecidos","Se eliminaron los datos financieros locales y se restauró la configuración financiera predeterminada. Tus preferencias generales y los archivos externos se conservaron.");
   }));
