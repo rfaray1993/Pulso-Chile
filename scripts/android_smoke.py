@@ -26,7 +26,7 @@ def snapshot(label):
 
 def node(root, phrase):
     for n in root.iter():
-        if phrase.casefold() in (n.get("text") or "").casefold():
+        if phrase.casefold() in ((n.get("text") or "") + " " + (n.get("content-desc") or "")).casefold():
             return n
     return None
 
@@ -101,26 +101,25 @@ try:
     launch()
     root = wait("01-privacy", "Privacidad y tratamiento")
     assert node(root, "Inicio") is None, "Navegación visible antes de aceptar"
-    button = node(root, "Aceptar y continuar")
+    root, button = seek("01-accept-control", "Aceptar y continuar")
     assert button is not None and button.get("enabled") == "false", "Aceptación habilitada sin consentimiento"
     tap(node(root, "Política de privacidad"))
     wait("02-document", "Responsable: Taldev")
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
-    root = wait("03-return", "He leído y acepto")
+    root, _ = seek("03-return", "He leído y acepto")
     tap(node(root, "Tratamiento de información sensible"))
     wait("03-procedure", "Minimización: registra")
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
-    root = wait("03-both-documents", "He leído y acepto")
-    tap(node(root, "He leído y acepto"))
-    root = wait("04-consent", "Aceptar y continuar")
-    button = node(root, "Aceptar y continuar")
+    root, consent = seek("03-both-documents", "He leído y acepto")
+    tap(seek("04-checkbox", "He leído y acepto")[1])
+    root, button = seek("04-consent", "Aceptar y continuar")
     assert button.get("enabled") == "true", "Aceptación no habilitada"
     tap(node(root, "He leído y acepto"))
-    root = wait("04-withdraw", "Aceptar y continuar")
-    assert node(root, "Aceptar y continuar").get("enabled") == "false", "Desmarcar no bloqueó aceptación"
+    root, button = seek("04-withdraw", "Aceptar y continuar")
+    assert button.get("enabled") == "false", "Desmarcar no bloqueó aceptación"
     tap(node(root, "He leído y acepto"))
-    root = wait("04-reconsent", "Aceptar y continuar")
-    tap(node(root, "Aceptar y continuar"))
+    root, button = seek("04-reconsent", "Aceptar y continuar")
+    tap(button)
     root = home("05-home")
     tap(node(root, "Configuración"))
     root, doc = seek("05-settings", "Política de privacidad")
