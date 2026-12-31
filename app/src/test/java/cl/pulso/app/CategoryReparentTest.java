@@ -12,7 +12,10 @@ public class CategoryReparentTest {
   assertEquals("Egreso",x.categories.getJSONObject(2).getString("movementType"));
  }
  @Test public void movesLeafAcrossParentsWithoutTouchingSameNameOtherScope() throws Exception{
-  JSONArray r=root(), m0=movements();\n  assertTrue("Destino Transporte debe estar disponible",CategoryReparent.destinationsContain(r,new int[]{1,0,0},new int[]{1,1}));\n  CategoryReparent.Result x;\n  try{x=CategoryReparent.preview(r,m0,new int[]{1,0,0},new int[]{1,1});}catch(JSONException e){throw new AssertionError("Redistribución falló: "+e.getMessage(),e);}
+  JSONArray r=root(), m0=movements();
+  assertTrue("Destino Transporte debe estar disponible",CategoryReparent.destinationsContain(r,new int[]{1,0,0},new int[]{1,1}));
+  CategoryReparent.Result x;
+  try{x=CategoryReparent.preview(r,m0,new int[]{1,0,0},new int[]{1,1});}catch(JSONException e){throw new AssertionError("Redistribución falló: "+e.getMessage(),e);}
   assertEquals(1,x.affected);JSONObject m=x.movements.getJSONObject(0);assertEquals("Gastos",m.getString("category"));assertEquals("Transporte",m.getString("subcategory"));assertEquals("Arriendo",m.getString("subcategory2"));assertEquals("Hogar",x.movements.getJSONObject(2).getString("subcategory"));
  }
  @Test public void rejectsCyclesAndExcessDepth() throws Exception{
