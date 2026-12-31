@@ -10,6 +10,7 @@ final class BackupSlotPolicy {
   if(timestamp<0||timestamp>9999999999999L||id==null)throw new IllegalArgumentException("Invalid backup identity");
   return String.format(Locale.ROOT,"auto-%013d-%s.pulso",timestamp,id.toString().replace("-",""));
  }
+ static long nextTimestamp(long now,Collection<String> names){if(now<0||now>=9999999999999L)throw new IllegalArgumentException("Invalid timestamp");long latest=-1;if(names!=null)for(String name:names)if(isAutomatic(name))latest=Math.max(latest,Long.parseLong(name.substring(5,18)));return Math.max(now,latest+1);}
  static List<String> ordered(Collection<String> names){
   List<String> result=new ArrayList<>();if(names!=null)for(String name:names)if(isAutomatic(name))result.add(name);
   result.sort(Collections.reverseOrder());return result;
