@@ -16,14 +16,14 @@ import javax.crypto.spec.GCMParameterSpec;
 
 /** Device-bound encrypted backups. External password backups remain a separate format. */
 final class InternalBackup {
- static final int MAX_AUTOMATIC=3;
+ static final int MAX_AUTOMATIC=BackupSlotPolicy.LIMIT;
  static final String MANUAL="manual.pulso";
  private static final String ALIAS="pulso_financial_backup_v1", PREFIX="auto-", SUFFIX=".pulso";
  private static final int MAGIC=0x50554231, NONCE=12;
  private static final Object LOCK=new Object();
  private final File directory;
  InternalBackup(File filesDir){directory=new File(filesDir,"financial_backups");}
- static boolean isAutomatic(String name){return name!=null&&name.matches("auto-[0-9]{13}-[0-9a-f]{32}\\.pulso");}
+ static boolean isAutomatic(String name){return BackupSlotPolicy.isAutomatic(name);}
  private void ensureDirectory()throws IOException{if(!directory.isDirectory()&&!directory.mkdirs())throw new IOException("No se pudo crear el directorio");}
  private SecretKey key()throws Exception{
   KeyStore store=KeyStore.getInstance("AndroidKeyStore");store.load(null);
@@ -45,12 +45,11 @@ final class InternalBackup {
   byte[] nonce=new byte[NONCE];input.get(nonce);Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.DECRYPT_MODE,key(),new GCMParameterSpec(128,nonce));cipher.updateAAD(sealed,0,4+NONCE);return cipher.doFinal(sealed,4+NONCE,sealed.length-4-NONCE);
  }
  private List<File> automaticFiles(){
-  File[] files=directory.listFiles((dir,name)->isAutomatic(name));List<File> result=new ArrayList<>();if(files!=null)Collections.addAll(result,files);
-  result.sort((a,b)->b.getName().compareTo(a.getName()));return result;
+  String[] names=directory.list();List<File> result=new ArrayList<>();if(names!=null)for(String name:BackupSlotPolicy.ordered(Arrays.asList(names)))result.add(new File(directory,name));return result;
  }
  List<File> list(){synchronized(LOCK){List<File> result=new ArrayList<>(automaticFiles());if(result.size()>MAX_AUTOMATIC)result=new ArrayList<>(result.subList(0,MAX_AUTOMATIC));File manual=new File(directory,MANUAL);if(manual.isFile())result.add(0,manual);return result;}}
  File write(byte[] plain,boolean manual)throws Exception{synchronized(LOCK){
-  ensureDirectory();byte[] sealed=seal(plain);String name=manual?MANUAL:String.format(Locale.ROOT,"auto-%013d-%s.pulso",System.currentTimeMillis(),UUID.randomUUID().toString().replace("-",""));
+  ensureDirectory();byte[] sealed=seal(plain);String name=manual?MANUAL:BackupSlotPolicy.newName(System.currentTimeMillis(),UUID.randomUUID());
   File target=new File(directory,name);AtomicFile atomic=new AtomicFile(target);FileOutputStream out=null;
   try{out=atomic.startWrite();out.write(sealed);out.flush();out.getFD().sync();atomic.finishWrite(out);out=null;}catch(Exception failure){if(out!=null)atomic.failWrite(out);throw failure;}finally{Arrays.fill(sealed,(byte)0);}
   if(!manual){List<File> autos=automaticFiles();for(int i=MAX_AUTOMATIC;i<autos.size();i++)if(!autos.get(i).delete())throw new IOException("No se pudo aplicar la retención");}
