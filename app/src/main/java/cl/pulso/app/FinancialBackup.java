@@ -11,10 +11,11 @@ final class FinancialBackup {
  private static final int MAGIC=0x50554C53, VERSION=1, SALT=16, NONCE=12;
  private FinancialBackup(){}
  static JSONObject snapshot(String movements,String accounts,String categories)throws JSONException{
-  JSONObject result=new JSONObject();result.put("schema",1);result.put("movements",new JSONArray(movements));result.put("accounts",accounts==null?JSONObject.NULL:new JSONArray(accounts));result.put("categories",categories==null?JSONObject.NULL:new JSONArray(categories));return result;
+  JSONObject result=new JSONObject();result.put("schema",InterchangePolicy.SNAPSHOT_SCHEMA);JSONObject metadata=new JSONObject();metadata.put("format",InterchangePolicy.FORMAT);metadata.put("version",InterchangePolicy.FORMAT_VERSION);metadata.put("encoding",InterchangePolicy.ENCODING);metadata.put("importMode",InterchangePolicy.IMPORT_MODE);result.put("interchange",metadata);result.put("movements",new JSONArray(movements));result.put("accounts",accounts==null?JSONObject.NULL:new JSONArray(accounts));result.put("categories",categories==null?JSONObject.NULL:new JSONArray(categories));return result;
  }
  static void validate(JSONObject root)throws JSONException{
-  if(root.getInt("schema")!=1)throw new JSONException("Versión de respaldo incompatible");
+  if(root.getInt("schema")!=InterchangePolicy.SNAPSHOT_SCHEMA)throw new JSONException("Versión de respaldo incompatible");
+  if(root.has("interchange")){JSONObject metadata=root.getJSONObject("interchange");try{InterchangePolicy.validateMetadata(metadata.getString("format"),metadata.getInt("version"),root.getInt("schema"),metadata.getString("encoding"),metadata.getString("importMode"));}catch(IllegalArgumentException e){throw new JSONException(e.getMessage());}}
   for(String key:new String[]{"movements","accounts","categories"}){
    if(!root.has(key)||root.isNull(key)&&key.equals("movements"))throw new JSONException("Falta "+key);
    if(root.isNull(key))continue;
