@@ -57,6 +57,36 @@ def seek(label, phrase, attempts=8):
         time.sleep(0.4)
     raise AssertionError(f"{label}: control no visible {phrase!r}")
 
+def described(root, phrase):
+    return next((n for n in root.iter() if phrase.casefold() in (n.get("content-desc") or "").casefold()), None)
+
+def focused(root):
+    return next((n for n in root.iter() if n.get("focused") == "true"), None)
+
+def wait_focus(label, hint, timeout=20):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        root = snapshot(label)
+        target = focused(root)
+        if target is not None and (target.get("hint") == hint or target.get("text") == hint):
+            return root
+        time.sleep(1)
+    raise AssertionError(f"{label}: campo esperado {hint!r} no recibió foco")
+
+def enter(n, value):
+    tap(n)
+    adb("shell", "input", "text", value)
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+
+def new_movement(label, kind):
+    root = home(label + "-home")
+    fab = described(root, "Nuevo movimiento")
+    assert fab is not None, "No se encontró el acceso a nuevo movimiento"
+    tap(fab)
+    root = wait(label + "-types", "¿Qué movimiento quieres registrar?")
+    tap(node(root, kind))
+    return wait(label + "-form", "Nombre del movimiento")
+
 def launch():
     adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
 
@@ -105,7 +135,25 @@ try:
     adb("install", "-r", APK)
     launch()
     home("07-reinstall")
-    (OUT / "result.txt").write_text("PASS: clean install, consent gate, both document contents, withdrawal and reacceptance, settings access, restart, same-version reinstall\n")
+    # Flujo real del formulario: validación obligatoria y cancelación sin guardar.
+    for kind in ("Ingreso", "Egreso", "Traslado"):
+        label = "08-" + kind.lower()
+        root = new_movement(label, kind)
+        assert node(root, "Monto por ocurrencia") is not None, kind + ": falta campo monto"
+        root, save = seek(label + "-save-empty", "Guardar movimiento")
+        tap(save)
+        root = wait_focus(label + "-required-name", "Ej.: Sueldo, arriendo, ahorro")
+        assert node(root, "Nombre del movimiento") is not None, kind + ": formulario abandonado tras error"
+        enter(focused(root), "PruebaTemporal")
+        root, save = seek(label + "-save-zero", "Guardar movimiento")
+        tap(save)
+        root = wait_focus(label + "-required-amount", "0")
+        assert node(root, "Nombre del movimiento") is not None, kind + ": monto inválido abandonó formulario"
+        root, cancel = seek(label + "-cancel", "Cancelar")
+        tap(cancel)
+        root = home(label + "-cancelled")
+        assert node(root, "PruebaTemporal") is None, kind + ": cancelación dejó movimiento visible"
+    (OUT / "result.txt").write_text("PASS: clean install, consent gate, both document contents, withdrawal and reacceptance, settings access, restart, same-version reinstall, income/expense/transfer required fields and cancellation\n")
 except Exception as exc:
     (OUT / "result.txt").write_text("FAIL: " + str(exc) + "\n")
     try:
