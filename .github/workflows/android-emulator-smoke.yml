@@ -39,29 +39,21 @@ jobs:
           script: |
             set -e
             adb wait-for-device
+            ready=0
             for i in $(seq 1 60); do
               boot=$(adb shell getprop sys.boot_completed | tr -d '\r')
-              package=$(adb shell cmd package list packages | tr -d '\r' | grep -m1 '^package:com.android.systemui
-      - name: Preserve emulator evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: android-emulator-smoke
-          path: build/emulator-evidence/
-          if-no-files-found: warn
-          retention-days: 14
- || true)
-              if [ "$boot" = "1" ] && [ -n "$package" ]; then break; fi
+              if [ "$boot" = "1" ] && adb shell pm path com.android.systemui | grep -q systemui; then
+                ready=1
+                break
+              fi
               sleep 2
             done
-            test "$boot" = "1"
-            test -n "$package"
+            test "$ready" = "1"
             adb shell input keyevent KEYCODE_WAKEUP
             adb shell wm dismiss-keyguard || true
             adb shell settings put global window_animation_scale 0
             adb shell settings put global transition_animation_scale 0
             adb shell settings put global animator_duration_scale 0
-            adb shell pm path com.android.launcher3 || true
             python3 scripts/android_smoke.py
       - name: Preserve emulator evidence
         if: always()
