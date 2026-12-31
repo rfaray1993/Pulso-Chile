@@ -360,7 +360,14 @@ public class MainActivity extends Activity {
    List<Boolean> ins=new ArrayList<>();
    List<Map<LocalDate,Long>> equivalents=new ArrayList<>();
    for(int i=0;i<data.length();i++){JSONObject o=data.getJSONObject(i);boolean transfer="Traslado".equals(o.optString("type"));List<Projection.Occurrence> converted=transfer?Collections.emptyList():projectionClpOccurrences(o,accountCurrency(o.optString("account")));schedules.add(converted);ins.add(o.getString("type").equals("Ingreso"));Map<LocalDate,Long> byDate=new HashMap<>();for(Projection.Occurrence occurrence:converted)byDate.put(occurrence.date(),occurrence.amount());equivalents.add(byDate);}
-   for(Projection.Monthly m:Projection.monthly(first,projectionMonths,schedules,ins)){
+   List<Projection.Monthly> months=Projection.monthly(first,projectionMonths,schedules,ins);
+   LinearLayout analysis=new LinearLayout(this);analysis.setOrientation(1);analysis.setPadding(dp(12),dp(12),dp(12),dp(12));analysis.setBackground(surface(PANEL,LINE));root.addView(analysis);
+   analysis.addView(heading("Análisis del período",17,WHITE));
+   long cumulative=0;int critical=0;long max=1;for(Projection.Monthly m:months){cumulative=Math.addExact(cumulative,m.balance());if(m.balance()<0)critical++;max=Math.max(max,Math.max(m.income(),m.expense()));}
+   analysis.addView(text(critical+" meses con déficit mensual · Saldo acumulado: "+money(cumulative)+" CLP",13,critical>0?RED:TEAL));
+   analysis.addView(text("Ingresos y egresos mensuales · barras relativas",12,MUTED));
+   for(Projection.Monthly m:months){LinearLayout chartRow=new LinearLayout(this);chartRow.setGravity(Gravity.CENTER_VERTICAL);analysis.addView(chartRow);TextView label=text(m.month().format(DateTimeFormatter.ofPattern("MM/yy")),11,WHITE);chartRow.addView(label,new LinearLayout.LayoutParams(dp(48),-2));LinearLayout bars=new LinearLayout(this);bars.setOrientation(1);chartRow.addView(bars,new LinearLayout.LayoutParams(0,-2,1));for(int k=0;k<2;k++){long value=k==0?m.income():m.expense();View bar=new View(this);bar.setBackgroundColor(k==0?FLOW_GREEN:RED);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(Math.max(1,(int)(220.0*value/max)),dp(5));bp.bottomMargin=dp(3);bars.addView(bar,bp);}TextView value=text(money(m.balance()),11,m.balance()<0?RED:TEAL);chartRow.addView(value);}
+   for(Projection.Monthly m:months){
     TreeMap<LocalDate,List<ProjectedEntry>> entries=new TreeMap<>();
     TreeMap<LocalDate,long[]> totals=new TreeMap<>();
     for(int i=0;i<data.length();i++) for(Projection.Occurrence occurrence:occurrences(data.getJSONObject(i))){
