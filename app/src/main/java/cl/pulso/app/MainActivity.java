@@ -366,6 +366,11 @@ public class MainActivity extends Activity {
    long cumulative=0;int critical=0;long max=1;for(Projection.Monthly m:months){cumulative=Math.addExact(cumulative,m.balance());if(m.balance()<0)critical++;max=Math.max(max,Math.max(m.income(),m.expense()));}
    analysis.addView(text(critical+" meses con déficit mensual · Saldo acumulado: "+money(cumulative)+" CLP",13,critical>0?RED:TEAL));
    analysis.addView(text("Ingresos y egresos mensuales · barras relativas",12,MUTED));
+   analysis.addView(heading("Evolución financiera acumulada",16,WHITE));
+   LinearLayout evolution=new LinearLayout(this);evolution.setOrientation(1);analysis.addView(evolution);long running=0;int worst=0;long lowest=Long.MAX_VALUE;
+   for(Projection.Monthly m:months){running=Math.addExact(running,m.balance());if(m.balance()<lowest){lowest=m.balance();worst=months.indexOf(m);}evolution.addView(text(m.month().format(DateTimeFormatter.ofPattern("MM/yy"))+" · "+money(running)+" CLP",12,running<0?RED:TEAL));}
+   if(critical>0){analysis.addView(heading("Alerta de déficit",16,RED));analysis.addView(text(critical+" meses presentan egresos superiores a ingresos. Mayor déficit mensual: "+money(lowest)+" CLP.",13,RED));}else analysis.addView(text("Sin déficits mensuales en el período.",13,TEAL));
+
    for(Projection.Monthly m:months){LinearLayout chartRow=new LinearLayout(this);chartRow.setGravity(Gravity.CENTER_VERTICAL);analysis.addView(chartRow);TextView label=text(m.month().format(DateTimeFormatter.ofPattern("MM/yy")),11,WHITE);chartRow.addView(label,new LinearLayout.LayoutParams(dp(48),-2));LinearLayout bars=new LinearLayout(this);bars.setOrientation(1);chartRow.addView(bars,new LinearLayout.LayoutParams(0,-2,1));for(int k=0;k<2;k++){long value=k==0?m.income():m.expense();View bar=new View(this);bar.setBackgroundColor(k==0?FLOW_GREEN:RED);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(Math.max(1,(int)(220.0*value/max)),dp(5));bp.bottomMargin=dp(3);bars.addView(bar,bp);}TextView value=text(money(m.balance()),11,m.balance()<0?RED:TEAL);chartRow.addView(value);}
    for(Projection.Monthly m:months){
     TreeMap<LocalDate,List<ProjectedEntry>> entries=new TreeMap<>();
