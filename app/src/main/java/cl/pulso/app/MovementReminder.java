@@ -16,6 +16,7 @@ public final class MovementReminder extends BroadcastReceiver {
  public static final class SystemEvents extends BroadcastReceiver {
   @Override public void onReceive(Context context,Intent intent){if(intent==null)return;String action=intent.getAction();if(Intent.ACTION_BOOT_COMPLETED.equals(action)||Intent.ACTION_TIME_CHANGED.equals(action)||Intent.ACTION_TIMEZONE_CHANGED.equals(action))schedule(context);}
  }
+ public static void clearDisplayedNotifications(Context context){NotificationManager manager=(NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE);if(manager!=null)for(int slot=0;slot<3;slot++)manager.cancel(slot);}
  public static void schedule(Context context){
   AlarmManager alarms=(AlarmManager)context.getSystemService(Context.ALARM_SERVICE);
   if(alarms==null)return;
