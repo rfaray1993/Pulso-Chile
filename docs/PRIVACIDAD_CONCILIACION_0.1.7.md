@@ -5,7 +5,7 @@
 - Aceptación afirmativa al abrir la aplicación; registro local de versión y fecha.
 - Documentos consultables desde Configuración > Información de PULSO.
 - La aceptación local no constituye constancia central ni prueba de envío por correo.
-- Pendiente: identidad verificada, correo registrado, servicio de entrega, reintentos y constancias dirigidas al usuario y a Taldev. No incorporar credenciales en el APK.
+- Fuera del alcance 0.1.7: identidad verificada, correo registrado, entrega de constancias y trazabilidad centralizada; sujetos a planificación futura. No incorporar credenciales en el APK.
 - Revisión jurídica requerida antes de publicación. Ley chilena 19.628 y modificación 21.719; verificar texto consolidado y obligaciones vigentes aplicables al lanzamiento.
 
 ## Punto 30
@@ -19,8 +19,8 @@
 - Prueba integral definitiva después de completar todos los cambios de la versión y antes de declarar el punto cerrado.
 
 ## Criterios de cierre
-1. CI verde y APK firmado.
-2. Documentos revisados y accesibles.
-3. Entrega verificable de constancias a ambos destinatarios.
+1. CI verde y APK firmado o firma de desarrollo identificada para pruebas; evidencia de ejecución.
+2. Documentos revisados jurídicamente y accesibles; validar identidad del responsable antes de publicación.
+3. Aceptación local verificable en pruebas de instalación limpia, reinicio y cambio de versión; sin exigir constancias remotas en 0.1.7.
 4. Datos de entrenamiento disponibles mediante flujo explícito y seguro.
 5. Conciliación integral final con evidencia de resultados.
