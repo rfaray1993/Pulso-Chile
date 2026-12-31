@@ -53,7 +53,8 @@ public class TrainingFixtureTest {
         }
         assertEquals(900000,Projection.accountNet(legs,"Banco de prueba",null));
         assertEquals(200000,Projection.accountNet(legs,"Ahorro de prueba",null));
-        assertEquals(900000,Projection.accountNet(legs,"Banco de prueba","Remuneración"));
+        assertEquals(1300000,Projection.accountNet(legs,"Banco de prueba","Remuneración"));
+        assertEquals(-400000,Projection.accountNet(legs,"Banco de prueba","Gastos"));
         assertEquals(200000,Projection.accountNet(legs,"Ahorro de prueba","Reserva"));
         assertEquals(1100000,consolidated);
         assertEquals(consolidated,Projection.accountNet(legs,"Banco de prueba",null)+Projection.accountNet(legs,"Ahorro de prueba",null));
