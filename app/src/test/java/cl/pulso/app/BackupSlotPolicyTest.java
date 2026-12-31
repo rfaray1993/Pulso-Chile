@@ -25,4 +25,5 @@ public class BackupSlotPolicyTest {
   assertTrue(BackupSlotPolicy.retained(Collections.emptyList()).isEmpty());
   assertEquals(1,BackupSlotPolicy.retained(Collections.singletonList(name(1700000000000L))).size());
  }
+ @Test public void advancesTimestampWhenClockHasNotMoved(){long now=1700000000000L;assertEquals(now+1,BackupSlotPolicy.nextTimestamp(now,Collections.singletonList(name(now))));assertEquals(now,BackupSlotPolicy.nextTimestamp(now,Collections.singletonList(name(now-1))));}
 }
