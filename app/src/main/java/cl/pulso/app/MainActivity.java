@@ -216,7 +216,46 @@ public class MainActivity extends Activity {
  private void addSubaccount(){JSONArray catalog=getAccountCatalog();if(catalog.length()==0){error("Primero crea una cuenta.");return;}String[] names=new String[catalog.length()];for(int i=0;i<catalog.length();i++){JSONObject account=catalog.optJSONObject(i);if(account==null){error("No se pudo abrir el catálogo de cuentas.");return;}names[i]=account.optString("name");}new android.app.AlertDialog.Builder(this).setTitle("Selecciona una cuenta").setItems(names,(dialog,index)->{JSONArray current=getAccountCatalog();JSONObject selected=current.optJSONObject(index);if(selected==null||!names[index].equals(selected.optString("name"))){error("La cuenta cambió. Vuelve a intentarlo.");return;}editSubaccount(index,-1);}).setNegativeButton("Cancelar",null).show();}
  private LinearLayout settingsCard(String title){label(title);LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(dp(16),dp(12),dp(16),dp(12));card.setBackground(surface(PANEL,LINE));root.addView(card);return card;}
  private void settingsLine(LinearLayout card,String label,String value){TextView t=text(label+"\n"+value,15,WHITE);t.setPadding(0,dp(8),0,dp(8));card.addView(t);}
- private void settings(){screen="Configuración";page("Configuración","Personaliza tu experiencia PULSO");LinearLayout appearanceSettings=settingsCard("Apariencia");settingsAction(appearanceSettings,"Apariencia",this::appearancePage);LinearLayout storage=settingsCard("Almacenamiento");settingsLine(storage,"Estado","Almacenamiento local activo");TextView storageInfo=text("ⓘ Los movimientos se guardan en este dispositivo.",14,TEAL);storageInfo.setPadding(0,dp(8),0,dp(8));storage.addView(storageInfo);storageInfo.setOnClickListener(v->info("Almacenamiento local","Los movimientos quedan guardados en este dispositivo. No se sincronizan ni se envían a un servidor. Si borras los datos de la app, se pierden."));LinearLayout organization=settingsCard("Categorías y Cuentas");settingsAction(organization,"Administrar cuentas",this::manageAccounts);settingsAction(organization,"Categorías de ingresos",()->manageCategories(categories(),"Ingresos",0,"Ingreso"));settingsAction(organization,"Categorías de egresos",()->manageCategories(categories(),"Egresos",0,"Gasto"));indicatorSettings();notificationSettings();LinearLayout currency=settingsCard("Moneda");settingsLine(currency,"Moneda principal",primaryCurrency());settingsAction(currency,"Cambiar moneda principal",this::choosePrimaryCurrency);settingsLine(currency,"Equivalencia secundaria","CLP cuando la moneda principal sea extranjera");LinearLayout technical=settingsCard("Información de PULSO");technical.addView(heading("PULSO",22,TEAL));settingsLine(technical,"El ritmo de tus finanzas.","Aplicación financiera personal");settingsLine(technical,"Desarrollador","Taldev Consulting Group");try{android.content.pm.PackageInfo p=getPackageManager().getPackageInfo(getPackageName(),0);long code=android.os.Build.VERSION.SDK_INT>=28?p.getLongVersionCode():p.versionCode;settingsLine(technical,"Versión",p.versionName);settingsLine(technical,"Compilación",String.valueOf(code));settingsLine(technical,"Identificador",getPackageName());settingsLine(technical,"Estado","Alpha");settingsLine(technical,"Almacenamiento","Local");}catch(Exception e){error("No se pudo leer la información de la app.");}}
+ private void settings(){screen="Configuración";page("Configuración","Personaliza tu experiencia PULSO");LinearLayout appearanceSettings=settingsCard("Apariencia");settingsAction(appearanceSettings,"Apariencia",this::appearancePage);LinearLayout storage=settingsCard("Almacenamiento");settingsLine(storage,"Estado","Almacenamiento local activo");TextView storageInfo=text("ⓘ Los movimientos se guardan en este dispositivo.",14,TEAL);storageInfo.setPadding(0,dp(8),0,dp(8));storage.addView(storageInfo);storageInfo.setOnClickListener(v->info("Almacenamiento local","Los movimientos quedan guardados en este dispositivo. No se sincronizan ni se envían a un servidor. Si borras los datos de la app, se pierden."));settingsAction(storage,"Restablecer datos financieros",this::confirmFinancialReset);LinearLayout organization=settingsCard("Categorías y Cuentas");settingsAction(organization,"Administrar cuentas",this::manageAccounts);settingsAction(organization,"Categorías de ingresos",()->manageCategories(categories(),"Ingresos",0,"Ingreso"));settingsAction(organization,"Categorías de egresos",()->manageCategories(categories(),"Egresos",0,"Gasto"));indicatorSettings();notificationSettings();LinearLayout currency=settingsCard("Moneda");settingsLine(currency,"Moneda principal",primaryCurrency());settingsAction(currency,"Cambiar moneda principal",this::choosePrimaryCurrency);settingsLine(currency,"Equivalencia secundaria","CLP cuando la moneda principal sea extranjera");LinearLayout technical=settingsCard("Información de PULSO");technical.addView(heading("PULSO",22,TEAL));settingsLine(technical,"El ritmo de tus finanzas.","Aplicación financiera personal");settingsLine(technical,"Desarrollador","Taldev Consulting Group");try{android.content.pm.PackageInfo p=getPackageManager().getPackageInfo(getPackageName(),0);long code=android.os.Build.VERSION.SDK_INT>=28?p.getLongVersionCode():p.versionCode;settingsLine(technical,"Versión",p.versionName);settingsLine(technical,"Compilación",String.valueOf(code));settingsLine(technical,"Identificador",getPackageName());settingsLine(technical,"Estado","Alpha");settingsLine(technical,"Almacenamiento","Local");}catch(Exception e){error("No se pudo leer la información de la app.");}}
+
+ private void confirmFinancialReset(){
+  EditText confirmation=new EditText(this);
+  confirmation.setSingleLine(true);
+  confirmation.setHint("Escribe RESTABLECER");
+  confirmation.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+  android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this)
+   .setTitle("Restablecer datos financieros")
+   .setMessage("Se eliminarán de este dispositivo todos los movimientos, confirmaciones, cuentas y subcuentas personalizadas, y se restaurarán las categorías predeterminadas. Esta acción no se puede deshacer desde PULSO. Se conservarán la apariencia, la moneda principal, los indicadores y las preferencias de notificaciones. Los archivos externos no se borrarán. Si necesitas recuperar los datos, cancela y verifica primero que tengas un respaldo válido.")
+   .setView(confirmation).setNegativeButton("Cancelar",null)
+   .setPositiveButton("Restablecer",null).create();
+  dialog.setOnShowListener(ignored->dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+   if(!"RESTABLECER".equals(confirmation.getText().toString().trim())){
+    confirmation.setError("Escribe RESTABLECER para continuar.");
+    confirmation.requestFocus();return;
+   }
+   if(!resetFinancialData()){
+    error("No se pudo confirmar el restablecimiento. No se muestra como completado; revisa los datos antes de reintentar.");
+    return;
+   }
+   dialog.dismiss();
+   try{MovementReminder.schedule(this);}catch(RuntimeException reminderError){android.util.Log.w("Pulso","No se pudo actualizar el calendario de recordatorios tras el restablecimiento",reminderError);}
+   settings();
+   info("Datos financieros restablecidos","Se eliminaron los datos financieros locales y se restauró la configuración financiera predeterminada. Tus preferencias generales y los archivos externos se conservaron.");
+  }));
+  dialog.show();
+ }
+ private boolean resetFinancialData(){
+  android.content.SharedPreferences prefs=getPreferences(MODE_PRIVATE);
+  boolean saved=prefs.edit().putString("movements","[]").remove("account_catalog").remove("categories").commit();
+  if(!saved)return false;
+  data=new JSONArray();
+  variable=new JSONArray();
+  categoriesMemory=null;
+  editIndex=-1;
+  editingFromProjection=false;
+  projectionReturnScroll=0;
+  return true;
+ }
  private JSONArray categoriesMemory;
  private JSONArray categories(){if(categoriesMemory!=null)return categoriesMemory;String saved=getPreferences(MODE_PRIVATE).getString("categories",null);if(saved!=null)try{JSONArray loaded=new JSONArray(saved);JSONArray migrated=CategoryMigration.migrate(loaded,data);if(!migrated.toString().equals(loaded.toString())&&!getPreferences(MODE_PRIVATE).edit().putString("categories",migrated.toString()).commit())throw new IllegalStateException("No se pudo guardar la migración de categorías");categoriesMemory=migrated;return categoriesMemory;}catch(Exception invalid){throw new IllegalStateException("No se pudieron cargar las categorías",invalid);}categoriesMemory=new JSONArray();for(String[] row:catalog){JSONObject parent=new JSONObject();JSONArray children=new JSONArray();try{parent.put("name",row[0]);parent.put("movementType","Ingresos".equals(row[0])?"Ingreso":"Egreso");parent.put("description","");for(int i=1;i<row.length;i++){JSONObject child=new JSONObject();child.put("name",row[i]);child.put("description","");child.put("children",new JSONArray());children.put(child);}parent.put("children",children);categoriesMemory.put(parent);}catch(Exception ignored){}}getPreferences(MODE_PRIVATE).edit().putString("categories",categoriesMemory.toString()).apply();return categoriesMemory;}
  private String[] categoryNames(JSONArray a,String placeholder){List<String> out=new ArrayList<>();if(placeholder!=null)out.add(placeholder);if(a!=null)for(int i=0;i<a.length();i++)out.add(a.optJSONObject(i).optString("name"));return out.toArray(new String[0]);}
