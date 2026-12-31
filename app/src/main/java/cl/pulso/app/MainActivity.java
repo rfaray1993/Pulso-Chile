@@ -246,6 +246,7 @@ public class MainActivity extends Activity {
   new android.app.AlertDialog.Builder(this).setTitle("Reemplazar datos financieros").setMessage("Se reemplazarán los movimientos, cuentas y categorías actuales. La operación no se puede deshacer desde PULSO. Verifica que tengas un respaldo reciente de tus datos actuales.").setNegativeButton("Cancelar",null).setPositiveButton("Reemplazar", (d,w)->authenticateBackupRestore(restored)).show();
  }
  private void authenticateBackupRestore(JSONObject restored){
+  if(android.os.Build.VERSION.SDK_INT<30){error("Esta versión de Android no admite la autenticación segura requerida para restaurar. No se modificaron los datos.");return;}
   android.hardware.biometrics.BiometricManager manager=getSystemService(android.hardware.biometrics.BiometricManager.class);
   int authenticators=android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG|android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL;
   if(manager==null||manager.canAuthenticate(authenticators)!=android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS){error("No hay autenticación del dispositivo disponible. Configura un bloqueo seguro antes de restaurar.");return;}
