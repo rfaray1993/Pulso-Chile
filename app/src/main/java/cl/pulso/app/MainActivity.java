@@ -345,14 +345,22 @@ public class MainActivity extends Activity {
 
  private void emptyGroup(LinearLayout parent,LocalDate start,int count,long balance){TextView t=text(displayDate(start)+" · "+count+" "+(count==1?"día":"días")+" sin movimientos\nSaldo acumulado sin cambios: "+money(balance),13,MUTED);t.setPadding(dp(12),dp(10),dp(12),dp(10));t.setBackground(surface(BG,LINE));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(8);parent.addView(t,lp);}
  private List<Projection.Occurrence> projectionClpOccurrences(JSONObject movement,String currency)throws Exception{if(!Arrays.asList("CLP","USD","EUR").contains(currency))throw new IllegalStateException("Cuenta sin moneda válida");Map<String,java.math.BigDecimal> rates=cachedCurrencyRates();List<Projection.Occurrence> converted=new ArrayList<>();for(Projection.Occurrence occurrence:occurrences(movement)){long effective=occurrenceConfirmed(movement,occurrence.date())?executedAmount(movement,occurrence.date(),occurrence.amount()):occurrence.amount();long equivalent=CurrencyTotals.clp(Collections.singletonMap(currency,effective),rates);if(equivalent<0)throw new IllegalStateException("Equivalencia inválida en CLP");converted.add(new Projection.Occurrence(occurrence.date(),equivalent));}return converted;}
+ private int projectionYear=LocalDate.now().getYear(),projectionMonths=12;
  private void showProjection(){screen="Proyección";
-  YearMonth first=YearMonth.now(),last=first.plusMonths(35);DateTimeFormatter periodFormat=DateTimeFormatter.ofPattern("MMMM yyyy",new Locale("es","CL"));page("PROYECCIONES",capitalize(first.format(periodFormat))+" - "+capitalize(last.format(periodFormat))+" · Equivalentes referenciales en CLP");
+  YearMonth first=YearMonth.of(projectionYear,1),last=first.plusMonths(projectionMonths-1);DateTimeFormatter periodFormat=DateTimeFormatter.ofPattern("MMMM yyyy",new Locale("es","CL"));page("PROYECCIONES",capitalize(first.format(periodFormat))+" - "+capitalize(last.format(periodFormat))+" · Equivalentes referenciales en CLP");
+  LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER_VERTICAL);root.addView(nav);
+  Button previous=new Button(this);previous.setText("‹");previous.setContentDescription("Año anterior");nav.addView(previous);
+  TextView year=heading(String.valueOf(projectionYear),18,WHITE);year.setGravity(Gravity.CENTER);nav.addView(year,new LinearLayout.LayoutParams(0,-2,1));
+  Button next=new Button(this);next.setText("›");next.setContentDescription("Año siguiente");nav.addView(next);
+  previous.setOnClickListener(v->{if(projectionYear>1900){projectionYear--;showProjection();}});next.setOnClickListener(v->{if(projectionYear<2100){projectionYear++;showProjection();}});
+  RadioGroup ranges=new RadioGroup(this);ranges.setOrientation(RadioGroup.HORIZONTAL);root.addView(ranges);int[] horizons={6,12,36};for(int horizon:horizons){RadioButton option=new RadioButton(this);option.setText(horizon==6?"Semestral":horizon==12?"Anual":"36 meses");option.setTextColor(WHITE);option.setButtonTintList(ColorStateList.valueOf(TEAL));ranges.addView(option);option.setChecked(projectionMonths==horizon);option.setOnClickListener(v->{projectionMonths=horizon;showProjection();});}
+
   try{
    List<List<Projection.Occurrence>> schedules=new ArrayList<>();
    List<Boolean> ins=new ArrayList<>();
    List<Map<LocalDate,Long>> equivalents=new ArrayList<>();
    for(int i=0;i<data.length();i++){JSONObject o=data.getJSONObject(i);boolean transfer="Traslado".equals(o.optString("type"));List<Projection.Occurrence> converted=transfer?Collections.emptyList():projectionClpOccurrences(o,accountCurrency(o.optString("account")));schedules.add(converted);ins.add(o.getString("type").equals("Ingreso"));Map<LocalDate,Long> byDate=new HashMap<>();for(Projection.Occurrence occurrence:converted)byDate.put(occurrence.date(),occurrence.amount());equivalents.add(byDate);}
-   for(Projection.Monthly m:Projection.monthly(first,36,schedules,ins)){
+   for(Projection.Monthly m:Projection.monthly(first,projectionMonths,schedules,ins)){
     TreeMap<LocalDate,List<ProjectedEntry>> entries=new TreeMap<>();
     TreeMap<LocalDate,long[]> totals=new TreeMap<>();
     for(int i=0;i<data.length();i++) for(Projection.Occurrence occurrence:occurrences(data.getJSONObject(i))){
