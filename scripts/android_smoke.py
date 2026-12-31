@@ -25,10 +25,23 @@ def snapshot(label):
     raise AssertionError("No se pudo leer la jerarquía de Android")
 
 def node(root, phrase):
-    for n in root.iter():
-        if phrase.casefold() in ((n.get("text") or "") + " " + (n.get("content-desc") or "")).casefold():
+    q = " ".join(phrase.casefold().split())
+    nodes = list(root.iter())
+    def values(n):
+        return [" ".join((n.get(k) or "").casefold().split()) for k in ("text","content-desc")]
+    for n in nodes:
+        if q in values(n):
+            return n
+    for n in nodes:
+        if n.get("clickable") == "true" and any(q in v for v in values(n)):
+            return n
+    for n in nodes:
+        if any(q in v for v in values(n)):
             return n
     return None
+
+def diagnostic(root):
+    return " | ".join(f"{n.get('text','')} [{n.get('content-desc','')}] {n.get('bounds','')}" for n in root.iter() if n.get("text") or n.get("content-desc"))
 
 def wait(label, phrase, present=True, timeout=20):
     deadline = time.monotonic() + timeout
@@ -37,6 +50,7 @@ def wait(label, phrase, present=True, timeout=20):
         if (node(root, phrase) is not None) == present:
             return root
         time.sleep(1)
+    print("UI FAILURE", label, diagnostic(root), flush=True)
     raise AssertionError(f"{label}: texto {phrase!r} presente esperado={present}")
 
 def tap(n):
@@ -228,7 +242,8 @@ try:
 except Exception as exc:
     (OUT / "result.txt").write_text("FAIL: " + str(exc) + "\n")
     try:
-        snapshot("failure")
+        root = snapshot("failure")
+        print("FINAL UI", diagnostic(root), flush=True)
         (OUT / "logcat.txt").write_bytes(adb("logcat", "-d", "-t", "1000"))
     except Exception:
         pass
