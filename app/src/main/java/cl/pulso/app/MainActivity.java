@@ -460,7 +460,7 @@ public class MainActivity extends Activity {
     CategoryReparent.Result preview=CategoryReparent.preview(rootNow,data,source,allowed.get(which));
     new android.app.AlertDialog.Builder(this).setTitle("Confirmar redistribución").setMessage(String.join(" › ",preview.before)+"\n→ "+String.join(" › ",preview.after)+"\n\nMovimientos afectados: "+preview.affected+"\nSe conservarán montos, fechas y demás datos.").setNegativeButton("Cancelar",null).setPositiveButton("Confirmar",(dd,ww)->{
      if(categories()!=rootNow||!snapshot.equals(rootNow.toString())||!movementSnapshot.equals(data.toString())){error("Los datos cambiaron. Vuelve a abrir la operación.");return;}
-     String accounts=financialRead("account_catalog");
+     String accounts=financialRead("account_catalog",null);
      if(financialWriteAll(preview.movements.toString(),accounts,preview.categories.toString())){data=preview.movements;categoriesMemory=preview.categories;error("Clasificación trasladada. Movimientos actualizados: "+preview.affected);}else error("No se pudo guardar el traslado. No se aplicaron cambios.");
     }).show();
    }catch(org.json.JSONException ex){error("No se pudo preparar el traslado: "+ex.getMessage());}
