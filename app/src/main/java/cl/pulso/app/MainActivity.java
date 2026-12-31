@@ -238,7 +238,7 @@ public class MainActivity extends Activity {
  private void cancelPendingInternalBackup(){if(pendingInternalBackup!=null){internalBackupHandler.removeCallbacks(pendingInternalBackup);pendingInternalBackup=null;}}
  private void saveInternalBackup(boolean manual,boolean report){
   final byte[] plain;
-  try{android.content.SharedPreferences prefs=getPreferences(MODE_PRIVATE);plain=FinancialBackup.snapshot(prefs.getString("movements","[]"),prefs.getString("account_catalog",null),prefs.getString("categories",null)).toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);}catch(Exception e){if(report)error("No se pudo preparar el respaldo local.");return;}
+  try{android.content.SharedPreferences prefs=getPreferences(MODE_PRIVATE);JSONObject snapshot=FinancialBackup.snapshot(prefs.getString("movements","[]"),prefs.getString("account_catalog",null),prefs.getString("categories",null));FinancialBackup.validate(snapshot);plain=snapshot.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);}catch(Exception e){if(report)error("No se pudo preparar el respaldo local.");return;}
   internalBackupExecutor.execute(()->{try{internalBackupStore().write(plain,manual);if(report)runOnUiThread(()->info("Respaldo local creado",manual?"Se guardó el único respaldo manual. El anterior fue reemplazado.":"Se creó un respaldo automático cifrado. Se conservan hasta tres."));}catch(Exception e){android.util.Log.e("PULSO","No se pudo guardar el respaldo local",e);if(report)runOnUiThread(()->error("No se pudo guardar el respaldo local. Los respaldos anteriores no se presentan como modificados."));}finally{Arrays.fill(plain,(byte)0);}});
  }
  private void showInternalBackups(){
