@@ -31,7 +31,7 @@ final class CategoryIcon extends Drawable {
  }canvas.restoreToCount(save);}
  private void circle(Canvas c,float x,float y,float r){c.drawCircle(x,y,r,paint);}
  private void line(Canvas c,float x,float y,float a,float b){c.drawLine(x,y,a,b,paint);}
- private void path(Canvas c,String value){Path p=android.util.PathParser.createPathFromPathData(value);if(p!=null)c.drawPath(p,paint);}
+ private void path(Canvas c,String value){Path p=new Path();java.util.regex.Matcher m=java.util.regex.Pattern.compile("[MLQCZ]|-?\\\\d+(?:\\\\.\\\\d+)?").matcher(value);java.util.List<String> tokens=new java.util.ArrayList<>();while(m.find())tokens.add(m.group());int i=0;String cmd="";while(i<tokens.size()){String t=tokens.get(i);if(t.matches("[MLQCZ]")){cmd=t;i++;if(cmd.equals("Z")){p.close();continue;}}switch(cmd){case "M":p.moveTo(Float.parseFloat(tokens.get(i++)),Float.parseFloat(tokens.get(i++)));cmd="L";break;case "L":p.lineTo(Float.parseFloat(tokens.get(i++)),Float.parseFloat(tokens.get(i++)));break;case "Q":p.quadTo(Float.parseFloat(tokens.get(i++)),Float.parseFloat(tokens.get(i++)),Float.parseFloat(tokens.get(i++)),Float.parseFloat(tokens.get(i++)));break;case "C":p.cubicTo(Float.parseFloat(tokens.get(i++)),Float.parseFloat(tokens.get(i++)),Float.parseFloat(tokens.get(i++)),Float.parseFloat(tokens.get(i++)),Float.parseFloat(tokens.get(i++)),Float.parseFloat(tokens.get(i++)));break;default:throw new IllegalArgumentException("Invalid icon path");}}c.drawPath(p,paint);}
  @Override public void setAlpha(int alpha){paint.setAlpha(alpha);invalidateSelf();}
  @Override public void setColorFilter(ColorFilter filter){paint.setColorFilter(filter);invalidateSelf();}
  @Override public int getOpacity(){return android.graphics.PixelFormat.TRANSLUCENT;}
