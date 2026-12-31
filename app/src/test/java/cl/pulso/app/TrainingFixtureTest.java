@@ -26,7 +26,8 @@ public class TrainingFixtureTest {
             JSONObject account=definitions.getJSONObject(i);
             assertEquals("CLP",account.getString("currency"));
             Set<String> subs=new HashSet<>();
-            account.getJSONArray("subaccounts").forEach(v->subs.add((String)v));
+            JSONArray subaccounts=account.getJSONArray("subaccounts");
+            for(int j=0;j<subaccounts.length();j++) subs.add(subaccounts.getString(j));
             assertNull(accounts.put(account.getString("name"),subs));
         }
         List<Projection.AccountLeg> legs=new ArrayList<>();
