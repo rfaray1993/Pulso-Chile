@@ -27,7 +27,7 @@ final class FinancialBackup {
      java.time.LocalDate start=java.time.LocalDate.parse(item.getString("start")),end=java.time.LocalDate.parse(item.optString("end",item.getString("start")));
      if(end.isBefore(start)||item.getLong("amount")<=0)throw new JSONException("Fechas o monto inválidos");
     }else if(key.equals("accounts")){
-     if(item.getString("name").trim().isEmpty()||!java.util.Arrays.asList("CLP","USD","EUR").contains(item.getString("currency")))throw new JSONException("Cuenta inválida");
+     if(item.getString("name").trim().isEmpty()||!java.util.Arrays.asList("CLP","USD","EUR").contains(item.optString("currency","CLP")))throw new JSONException("Cuenta inválida");
     }else validateCategory(item,0);
    }
   }
