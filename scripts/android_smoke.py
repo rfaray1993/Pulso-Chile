@@ -30,6 +30,9 @@ def node(root, phrase):
     def values(n):
         return [" ".join((n.get(k) or "").casefold().split()) for k in ("text","content-desc")]
     for n in nodes:
+        if n.get("clickable") == "true" and q in values(n):
+            return n
+    for n in nodes:
         if q in values(n):
             return n
     for n in nodes:
@@ -155,7 +158,9 @@ try:
     tap(node(root, "Configuración"))
     root = wait("05-settings-page", "Personaliza tu experiencia PULSO")
     root, doc = seek("05-settings", "Política de privacidad", reverse=True)
-    assert node(root, "Tratamiento de información sensible") is not None, "Falta procedimiento en configuración"
+    root, procedure = seek("05-settings-procedure", "Tratamiento de información sensible")
+    assert procedure is not None, "Falta procedimiento en configuración"
+    root, doc = seek("05-settings-policy-return", "Política de privacidad", reverse=True)
     tap(doc)
     wait("05-settings-document", "Responsable: Taldev")
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
