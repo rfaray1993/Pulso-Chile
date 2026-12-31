@@ -63,6 +63,30 @@ public class TrainingFixtureTest {
         assertEquals(400000,month.expense());
         assertEquals(consolidated,month.balance());
     }
+    @Test public void productionTrainingDefaultsAreSyntheticAndValidated() throws Exception {
+        JSONObject source=fixture(), prepared=TrainingData.prepare();
+        FinancialBackup.validate(prepared);
+        assertEquals(source.getJSONArray("movements").length(),prepared.getJSONArray("movements").length());
+        assertEquals(3,prepared.getJSONArray("movements").length());
+        JSONArray accounts=prepared.getJSONArray("accounts");
+        for(int i=0;i<accounts.length();i++){
+            JSONObject account=accounts.getJSONObject(i);
+            assertTrue(account.getString("name").endsWith("de prueba"));
+            assertEquals(0,account.getLong("openingBalance"));
+            JSONArray subs=account.getJSONArray("subaccounts");
+            JSONObject balances=account.getJSONObject("subaccountOpeningBalances");
+            for(int j=0;j<subs.length();j++)assertEquals(0,balances.getLong(subs.getString(j)));
+        }
+        JSONArray categories=prepared.getJSONArray("categories");
+        assertEquals("Ingreso",categories.getJSONObject(0).getString("movementType"));
+        assertEquals("Egreso",categories.getJSONObject(1).getString("movementType"));
+        JSONArray movements=prepared.getJSONArray("movements");
+        for(int i=0;i<movements.length();i++){
+            JSONObject movement=movements.getJSONObject(i);
+            assertTrue(movement.getString("name").endsWith("de prueba"));
+            assertEquals(0,movement.getJSONArray("variable").length());
+        }
+    }
     @Test public void fixtureCategoriesCoverMovementHierarchy() throws Exception {
         JSONObject data=fixture();
         Set<String> paths=new HashSet<>();
