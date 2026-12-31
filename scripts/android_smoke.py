@@ -6,21 +6,21 @@ PKG = "cl.pulso.app"
 APK = "app/build/outputs/apk/debug/app-debug.apk"
 
 def run(*args):
-    return subprocess.run(args, check=True, capture_output=True).stdout
+    return subprocess.run(args, check=True, capture_output=True, timeout=45).stdout
 
 def adb(*args):
     return run("adb", *args)
 
 def snapshot(label):
-    for _ in range(3):
-        adb("shell", "uiautomator", "dump", "/sdcard/pulso-window.xml")
-        xml = adb("shell", "cat", "/sdcard/pulso-window.xml")
+    for _ in range(6):
         try:
+            adb("shell", "uiautomator", "dump", "/sdcard/pulso-window.xml")
+            xml = adb("shell", "cat", "/sdcard/pulso-window.xml")
             root = ET.fromstring(xml)
             (OUT / (label + ".xml")).write_bytes(xml)
             (OUT / (label + ".png")).write_bytes(adb("exec-out", "screencap", "-p"))
             return root
-        except ET.ParseError:
+        except (ET.ParseError, subprocess.SubprocessError):
             time.sleep(1)
     raise AssertionError("No se pudo leer la jerarquía de Android")
 
@@ -122,7 +122,28 @@ def new_movement(label, kind):
     return wait(label + "-form", "Nombre del movimiento")
 
 def launch():
-    adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+    # Resolve the app launcher component without invoking Pixel Launcher via monkey.
+    component = adb("shell", "cmd", "package", "resolve-activity", "--brief", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", PKG).decode().strip().splitlines()[-1].strip()
+    assert component.startswith(PKG + "/"), "No se pudo resolver la actividad principal de PULSO"
+    adb("shell", "am", "start", "-W", "-n", component)
+
+def prepare_device():
+    adb("wait-for-device")
+    deadline = time.monotonic() + 120
+    while time.monotonic() < deadline:
+        boot = adb("shell", "getprop", "sys.boot_completed").decode().strip()
+        if boot == "1":
+            break
+        time.sleep(2)
+    else:
+        raise AssertionError("INFRASTRUCTURE: Android no completó el arranque")
+    adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+    adb("shell", "wm", "dismiss-keyguard")
+    for setting in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
+        adb("shell", "settings", "put", "global", setting, "0")
+    adb("shell", "am", "force-stop", "com.google.android.apps.nexuslauncher")
+    adb("shell", "am", "force-stop", "com.android.launcher3")
+    time.sleep(2)
 
 def home(label):
     root = wait(label, "Inicio")
@@ -130,6 +151,7 @@ def home(label):
     return root
 
 try:
+    prepare_device()
     adb("install", "-r", APK)
     adb("shell", "pm", "clear", PKG)
     launch()
