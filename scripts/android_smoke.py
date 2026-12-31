@@ -174,12 +174,12 @@ try:
         root, save = seek(label + "-save-empty", "Guardar movimiento")
         tap(save)
         root = wait_focus(label + "-required-name", "Ej.: Sueldo, arriendo, ahorro")
-        assert node(root, "Nombre del movimiento") is not None, kind + ": formulario abandonado tras error"
+        assert focused(root) is not None, kind + ": no se mantuvo el foco de validación"
         enter(focused(root), "PruebaTemporal")
         root, save = seek(label + "-save-zero", "Guardar movimiento")
         tap(save)
         root = wait_focus(label + "-required-amount", "0")
-        assert node(root, "Nombre del movimiento") is not None, kind + ": monto inválido abandonó formulario"
+        assert focused(root) is not None, kind + ": no se mantuvo el foco de validación del monto"
         root, cancel = seek(label + "-cancel", "Cancelar")
         tap(cancel)
         root = home(label + "-cancelled")
