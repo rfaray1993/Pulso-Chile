@@ -45,6 +45,18 @@ def tap(n):
     x1, y1, x2, y2 = map(int, bounds)
     adb("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
 
+def seek(label, phrase, attempts=8):
+    for _ in range(attempts):
+        root = snapshot(label)
+        target = node(root, phrase)
+        if target is not None:
+            bounds = list(map(int, re.findall(r"\\d+", target.get("bounds", ""))))
+            if len(bounds) == 4 and bounds[3] > bounds[1]:
+                return root, target
+        adb("shell", "input", "swipe", "500", "1500", "500", "500", "450")
+        time.sleep(0.4)
+    raise AssertionError(f"{label}: control no visible {phrase!r}")
+
 def launch():
     adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
 
@@ -62,22 +74,38 @@ try:
     button = node(root, "Aceptar y continuar")
     assert button is not None and button.get("enabled") == "false", "Aceptación habilitada sin consentimiento"
     tap(node(root, "Política de privacidad"))
-    wait("02-document", "Política de privacidad")
+    wait("02-document", "Responsable: Taldev")
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
     root = wait("03-return", "He leído y acepto")
+    tap(node(root, "Tratamiento de información sensible"))
+    wait("03-procedure", "Minimización: registra")
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    root = wait("03-both-documents", "He leído y acepto")
     tap(node(root, "He leído y acepto"))
     root = wait("04-consent", "Aceptar y continuar")
     button = node(root, "Aceptar y continuar")
     assert button.get("enabled") == "true", "Aceptación no habilitada"
-    tap(button)
-    home("05-home")
+    tap(node(root, "He leído y acepto"))
+    root = wait("04-withdraw", "Aceptar y continuar")
+    assert node(root, "Aceptar y continuar").get("enabled") == "false", "Desmarcar no bloqueó aceptación"
+    tap(node(root, "He leído y acepto"))
+    root = wait("04-reconsent", "Aceptar y continuar")
+    tap(node(root, "Aceptar y continuar"))
+    root = home("05-home")
+    tap(node(root, "Configuración"))
+    root, doc = seek("05-settings", "Política de privacidad")
+    assert node(root, "Tratamiento de información sensible") is not None, "Falta procedimiento en configuración"
+    tap(doc)
+    wait("05-settings-document", "Responsable: Taldev")
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    root = home("05-settings-return")
     adb("shell", "am", "force-stop", PKG)
     launch()
     home("06-restart")
     adb("install", "-r", APK)
     launch()
     home("07-reinstall")
-    (OUT / "result.txt").write_text("PASS: clean install, consent gate, document access, acceptance, restart, same-version reinstall\n")
+    (OUT / "result.txt").write_text("PASS: clean install, consent gate, both document contents, withdrawal and reacceptance, settings access, restart, same-version reinstall\n")
 except Exception as exc:
     (OUT / "result.txt").write_text("FAIL: " + str(exc) + "\n")
     try:
